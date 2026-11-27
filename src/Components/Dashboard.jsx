@@ -18,6 +18,8 @@ import {
   ThumbsUp,
   MessageCircle,
   X,
+  EyeOff,
+  Eye,
 } from "lucide-react";
 import axios from "axios";
 import logo from "../assets/logo.png";
@@ -48,6 +50,7 @@ const Dashboard = () => {
   const [selectedMentionPlatform, setSelectedMentionPlatform] = useState(null); // for Mentions: 'facebook' or 'instagram'
   const [editingPost, setEditingPost] = useState(null);
   const [editContent, setEditContent] = useState("");
+  const [toast, setToast] = useState({ show: false, message: "", type: "" }); // toast notification
   const [postActionLoading, setPostActionLoading] = useState(false);
   const [selectedPage, setSelectedPage] = useState("");
   const [selectedPhoto, setSelectedPhoto] = useState(null);
@@ -77,6 +80,7 @@ const Dashboard = () => {
 
 const [fbPageId, setFbPageId] = useState(null);
 const [fbInstagramId, setFbInstagramId] = useState(null);
+const [igUsername, setIgUsername] = useState(null); // ✅ Store Instagram username
 
 
   useEffect(() => {
@@ -185,6 +189,22 @@ const [fbInstagramId, setFbInstagramId] = useState(null);
   // Toggle theme helper
   const toggleTheme = () => setDarkMode((p) => !p);
 
+  // ✅ Load Instagram username from localStorage on mount
+  useEffect(() => {
+    const storedIgUsername = localStorage.getItem("igUsername");
+    if (storedIgUsername) {
+      setIgUsername(storedIgUsername);
+    }
+  }, []);
+
+  // Toast notification helper
+  const showToast = (message, type = "success") => {
+    setToast({ show: true, message, type });
+    setTimeout(() => {
+      setToast({ show: false, message: "", type: "" });
+    }, 3000);
+  };
+
   // Add this useEffect for better error handling
   useEffect(() => {
     const requestInterceptor = axios.interceptors.request.use((config) => {
@@ -200,7 +220,7 @@ const [fbInstagramId, setFbInstagramId] = useState(null);
       (error) => {
         setLoading(false);
         if (error.code === 'NETWORK_ERROR' || error.message === 'Network Error') {
-          alert('❌ Backend server is not running. Please start your backend server on port 8000.');
+          showToast('Backend server is not running. Please start your backend server on port 8000.', 'error');
         }
         return Promise.reject(error);
       }
@@ -243,7 +263,7 @@ const fetchFacebookMentions = useCallback(async () => {
   const pageAccessToken = localStorage.getItem("fbAccessToken");
 
   if (!fbUser) {
-    alert("Please login first to view Facebook mentions");
+    showToast("Please login first to view Facebook mentions", "error");
     return;
   }
 
@@ -272,6 +292,7 @@ const fetchFacebookMentions = useCallback(async () => {
     const fbMentions = data.map((item, i) => ({
       platform: "Facebook",
       id: item.id || `fb_m_${i}`,
+      target_id: item.post_id || item.object_id || item.id || `fb_target_${i}`,
       message: item.message || item.text || "",
       time: item.created_time || item.timestamp || new Date().toISOString(),
       username: item.from?.name || item.username || "Facebook User",
@@ -298,7 +319,7 @@ const fetchInstagramMentions = useCallback(async () => {
   const pageAccessToken = localStorage.getItem("fbAccessToken");
 
   if (!fbUser) {
-    alert("Please login first to view Instagram mentions");
+    showToast("Please login first to view Instagram mentions", "error");
     return;
   }
 
@@ -327,6 +348,7 @@ const fetchInstagramMentions = useCallback(async () => {
     const igMentions = data.map((item, i) => ({
       platform: "Instagram",
       id: item.id || `ig_m_${i}`,
+      target_id: item.media_id || item.id || `ig_target_${i}`,
       message: item.caption || "",
       time: item.timestamp || new Date().toISOString(),
       username: item.username || "Instagram User",
@@ -356,10 +378,13 @@ const fetchInstagramMentions = useCallback(async () => {
       fbUser: !!fbUser
     });
 
-    if (!fbUser) return alert("Please login first");
+    if (!fbUser) {
+      showToast("Please login first", "error");
+      return;
+    }
     if (!pageId || !pageAccessToken) {
       console.warn("⚠️ Missing Page ID or Access Token for DMs");
-      alert("Missing Page ID or Page Access Token. Please login again.");
+      showToast("Missing Page ID or Page Access Token. Please login again.", "error");
       return;
     }
 
@@ -409,7 +434,7 @@ const fetchInstagramMentions = useCallback(async () => {
       setDms(dmsFormatted);
     } catch (err) {
       console.error("❌ Fetch DMs error:", err.response?.data || err.message);
-      alert(`❌ Failed to fetch DMs: ${err.response?.data?.detail || err.message}`);
+      showToast(`Failed to fetch DMs: ${err.response?.data?.detail || err.message}`, "error");
       setDms([]);
     } finally {
       setLoading(false);
@@ -495,7 +520,7 @@ const fetchInstagramMentions = useCallback(async () => {
     const pageAccessToken = localStorage.getItem("fbAccessToken");
 
     if (!fbUser) {
-      alert("Please login first to view posts");
+      showToast("Please login first to view posts", "error");
       return;
     }
 
@@ -572,7 +597,7 @@ const fetchInstagramMentions = useCallback(async () => {
     const accessToken = localStorage.getItem("fbAccessToken");
 
     if (!fbUser) {
-      alert("Please login first to view Instagram posts");
+      showToast("Please login first to view Instagram posts", "error");
       return;
     }
 
@@ -682,7 +707,7 @@ useEffect(() => {
     try {
       // ✅ CORRECT: Call your own backend endpoint, passing only the user's ID.
       const res = await axios.get(
-        `http://localhost:8000http://localhost:8000/user-pages?userId=${fbUser.id}`
+        `api/user-pages?userId=${fbUser.id}`
       );
 
       const pagesData = res.data?.pages || [];
@@ -797,7 +822,7 @@ useEffect(() => {
     const accessToken = localStorage.getItem("fbAccessToken");
     
     if (!accessToken) {
-      alert("⚠️ Access token not found. Please login again.");
+      showToast("Access token not found. Please login again.", "error");
       return;
     }
 
@@ -880,11 +905,14 @@ useEffect(() => {
 
         console.log("✅ Facebook reply sent:", response.data);
       } else if (selectedMessage.platform === "X") {
-        alert("⚠️ X/Twitter reply feature coming soon!");
+        showToast("X/Twitter reply feature coming soon!", "info");
         throw new Error("X platform not implemented yet");
       }
 
       // ✅ SUCCESS: Remove sending state and confirm reply
+      console.log("📊 Response data:", response?.data);
+      console.log("📊 Success check:", response?.data.success);
+      
       if (response?.data.success) {
         const confirmedReply = {
           ...newReply,
@@ -892,28 +920,37 @@ useEffect(() => {
           id: response.data.response?.id || response.data.data?.id || newReply.id,
         };
 
+        console.log("✅ Confirmed reply object:", confirmedReply);
+        console.log("📋 Current mentions before update:", mentions);
+        console.log("📋 Selected message before update:", selectedMessage);
+
         // Update with confirmed reply
-        setMentions((prev) =>
-          prev.map((m) =>
+        setMentions((prev) => {
+          const updated = prev.map((m) =>
             m.id === selectedMessage.id
               ? {
                   ...m,
                   replies: m.replies.map(r => r.id === newReply.id ? confirmedReply : r),
                 }
               : m
-          )
-        );
+          );
+          console.log("✅ Updated mentions:", updated);
+          return updated;
+        });
 
-        setSelectedMessage((prev) =>
-          prev
+        setSelectedMessage((prev) => {
+          const updated = prev
             ? {
                 ...prev,
                 replies: prev.replies.map(r => r.id === newReply.id ? confirmedReply : r),
               }
-            : prev
-        );
+            : prev;
+          console.log("✅ Updated selected message:", updated);
+          return updated;
+        });
 
         console.log("✅ Reply confirmed and UI updated smoothly");
+        showToast(`Reply sent successfully to ${selectedMessage.platform}!`, "success");
       } else {
         throw new Error(response?.data?.error || "Reply failed");
       }
@@ -943,7 +980,7 @@ useEffect(() => {
 
       setReplyText(replyMessage); // Restore the reply text
       const errorMsg = err.response?.data?.detail || err.message || "Failed to send reply";
-      alert(`❌ Error: ${errorMsg}`);
+      showToast(`Error: ${errorMsg}`, "error");
     }
   };
 
@@ -956,12 +993,12 @@ useEffect(() => {
     const recipientId = selectedDm.userId;
 
     if (!pageId || !pageAccessToken) {
-      alert("⚠️ Missing Page ID or Access Token. Please login again.");
+      showToast("Missing Page ID or Access Token. Please login again.", "error");
       return;
     }
 
     if (!recipientId) {
-      alert("⚠️ Recipient ID not found. Cannot send message.");
+      showToast("Recipient ID not found. Cannot send message.", "error");
       return;
     }
 
@@ -1079,7 +1116,7 @@ useEffect(() => {
 
         setDmText(messageText); // Restore the message text
         const errorMsg = response.data.error?.message || response.data.error || "Failed to send message";
-        alert(`❌ Error: ${errorMsg}`);
+        showToast(`Error: ${errorMsg}`, "error");
       }
     } catch (err) {
       console.error("❌ Error sending DM:", err);
@@ -1112,10 +1149,46 @@ useEffect(() => {
 
       setDmText(messageText); // Restore the message text
       const errorMsg = err.response?.data?.detail || err.response?.data?.error || err.message || "Failed to send message";
-      alert(`❌ Error: ${errorMsg}`);
+      showToast(`Error: ${errorMsg}`, "error");
     } finally {
       setLoading(false);
     }
+  };
+
+  // ---------------- Send Instagram DM (Dummy/Optimistic UI) ----------------
+  const handleSendInstagramDm = async () => {
+    if (!selectedDm || !dmText.trim()) return;
+
+    // ✅ Optimistic UI update - Add message immediately
+    const newMessage = {
+      id: `ig_dm_msg_${Date.now()}`,
+      text: dmText.trim(),
+      time: new Date().toISOString(),
+      sender: "You",
+      isMe: true,
+    };
+
+    const messageText = dmText.trim();
+    setDmText(""); // Clear input immediately
+
+    // ✅ Update the conversation with the new message
+    setSelectedDm((prev) =>
+      prev
+        ? {
+            ...prev,
+            messages: [...prev.messages, newMessage],
+          }
+        : prev
+    );
+
+    // Scroll to bottom immediately
+    setTimeout(() => {
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+      }
+    }, 50);
+
+    showToast("Message sent", "success");
   };
 
   const handleDmClick = async (dm) => {
@@ -1160,7 +1233,7 @@ const handleMakePost = async () => {
   setSaving(true);
 
   if (!postContent.trim()) {
-    alert("Please enter some text for your post");
+    showToast("Please enter some text for your post", "error");
     setSaving(false);
     return;
   }
@@ -1172,7 +1245,7 @@ const handleMakePost = async () => {
   console.log("🔑 Access Token:", pageAccessToken ? pageAccessToken.slice(0, 10) + "..." : null);
 
   if (!pageAccessToken || !pageId) {
-    alert("⚠️ Missing Facebook credentials. Please log in again.");
+    showToast("Missing Facebook credentials. Please log in again.", "error");
     setSaving(false);
     return;
   }
@@ -1218,7 +1291,7 @@ const handleMakePost = async () => {
     console.log("✅ Post response:", res.data);
 
     if (res.data.success || res.status === 200) {
-      alert("✅ Post created successfully!");
+      showToast("Post created successfully!", "success");
       
       // ✅ Clear form
       setPostContent("");
@@ -1229,12 +1302,12 @@ const handleMakePost = async () => {
       // ✅ Refresh posts to show the new post
       await fetchPosts();
     } else {
-      alert("⚠️ Post creation response unclear. Check console.");
+      showToast("Post creation response unclear. Check console.", "error");
     }
   } catch (err) {
     console.error("❌ Create post error:", err);
     console.error("📥 Backend error response:", err?.response?.data);
-    alert(`❌ Failed to create post: ${err?.response?.data?.detail || err.message}`);
+    showToast(`Failed to create post: ${err?.response?.data?.detail || err.message}`, "error");
   } finally {
     setSaving(false);
   }
@@ -1258,13 +1331,13 @@ const handleCancelEdit = () => {
 const handleUpdatePost = async () => {
   if (!editingPost) return;
   if (!editContent.trim()) {
-    alert("Please enter updated post content");
+    showToast("Please enter updated post content", "error");
     return;
   }
 
   const accessToken = localStorage.getItem("fbAccessToken");
   if (!accessToken) {
-    alert("Missing Facebook credentials. Please login again.");
+    showToast("Missing Facebook credentials. Please login again.", "error");
     return;
   }
 
@@ -1280,7 +1353,7 @@ const handleUpdatePost = async () => {
       },
     });
 
-    alert("✅ Post updated successfully!");
+    showToast("Post updated successfully!", "success");
 
     setPosts((prev) =>
       prev.map((post) =>
@@ -1308,7 +1381,7 @@ const handleUpdatePost = async () => {
     await fetchPosts();
   } catch (err) {
     console.error("❌ Failed to update post:", err?.response?.data || err.message);
-    alert(`❌ Failed to update post: ${err?.response?.data?.detail || err.message}`);
+    showToast(`Failed to update post: ${err?.response?.data?.detail || err.message}`, "error");
   } finally {
     setPostActionLoading(false);
   }
@@ -1317,7 +1390,7 @@ const handleUpdatePost = async () => {
 const handleDeletePost = async (postId) => {
   const accessToken = localStorage.getItem("fbAccessToken");
   if (!accessToken) {
-    alert("Missing Facebook credentials. Please login again.");
+    showToast("Missing Facebook credentials. Please login again.", "error");
     return;
   }
 
@@ -1332,7 +1405,7 @@ const handleDeletePost = async (postId) => {
       },
     });
 
-    alert("✅ Post deleted successfully!");
+    showToast("Post deleted successfully!", "success");
     setPosts((prev) => prev.filter((post) => post.id !== postId));
     if (selectedPost?.id === postId) {
       setSelectedPost(null);
@@ -1343,9 +1416,9 @@ const handleDeletePost = async (postId) => {
     await fetchPosts();
   } catch (err) {
     console.error("❌ Failed to delete post:", err?.response?.data || err.message);
-    // ✅ Only show alert if it's a real error (not Facebook's quirky response)
+    // ✅ Only show toast if it's a real error (not Facebook's quirky response)
     if (err?.response?.status !== 200) {
-      alert(`❌ Failed to delete post: ${err?.response?.data?.detail || err.message}`);
+      showToast(`Failed to delete post: ${err?.response?.data?.detail || err.message}`, "error");
     }
   } finally {
     setPostActionLoading(false);
@@ -1356,7 +1429,7 @@ const handleDeletePost = async (postId) => {
 const fetchPostComments = async (postId) => {
   const accessToken = localStorage.getItem("fbAccessToken");
   if (!accessToken) {
-    alert("Missing Facebook credentials. Please login again.");
+    showToast("Missing Facebook credentials. Please login again.", "error");
     return;
   }
 
@@ -1377,7 +1450,7 @@ const fetchPostComments = async (postId) => {
     }
   } catch (err) {
     console.error("❌ Failed to fetch comments:", err?.response?.data || err.message);
-    alert(`❌ Failed to fetch comments: ${err?.response?.data?.detail || err.message}`);
+    showToast(`Failed to fetch comments: ${err?.response?.data?.detail || err.message}`, "error");
   } finally {
     setLoadingComments(false);
   }
@@ -1386,13 +1459,13 @@ const fetchPostComments = async (postId) => {
 // ---------------- Reply to Comment ----------------
 const handleReplyToComment = async (commentId, postId) => {
   if (!commentReplyText.trim()) {
-    alert("Please enter a reply message");
+    showToast("Please enter a reply message", "error");
     return;
   }
 
   const accessToken = localStorage.getItem("fbAccessToken");
   if (!accessToken) {
-    alert("Missing Facebook credentials. Please login again.");
+    showToast("Missing Facebook credentials. Please login again.", "error");
     return;
   }
 
@@ -1407,7 +1480,7 @@ const handleReplyToComment = async (commentId, postId) => {
     });
 
     if (response.data.success) {
-      alert("✅ Reply posted successfully!");
+      showToast("Reply posted successfully!", "success");
       setCommentReplyText("");
       setReplyingToComment(null);
       // Refresh comments
@@ -1415,20 +1488,240 @@ const handleReplyToComment = async (commentId, postId) => {
     }
   } catch (err) {
     console.error("❌ Failed to reply to comment:", err?.response?.data || err.message);
-    alert(`❌ Failed to reply: ${err?.response?.data?.detail || err.message}`);
+    showToast(`Failed to reply: ${err?.response?.data?.detail || err.message}`, "error");
+  } finally {
+    setLoadingComments(false);
+  }
+};
+
+// ---------------- Fetch Instagram Comments ----------------
+const fetchInstagramComments = async (mediaId) => {
+  const accessToken = localStorage.getItem("fbAccessToken");
+  if (!accessToken) {
+    showToast("Missing Instagram credentials. Please login again.", "error");
+    return;
+  }
+
+  try {
+    setLoadingComments(true);
+    const response = await axios.get(`/api/instagram/post/comments/`, {
+      params: {
+        media_id: mediaId,
+        access_token: accessToken,
+      },
+    });
+
+    console.log("📊 Instagram comments response:", response.data);
+    console.log("📋 Comments data structure:", JSON.stringify(response.data.data, null, 2));
+
+    if (response.data.success) {
+      const commentsWithReplies = response.data.data || [];
+      
+      // Debug: Log each comment and its replies
+      commentsWithReplies.forEach((comment, idx) => {
+        console.log(`Comment ${idx}:`, comment.text);
+        console.log(`  - Has replies?`, comment.replies?.data?.length || 0);
+        if (comment.replies?.data) {
+          comment.replies.data.forEach((reply, replyIdx) => {
+            console.log(`    Reply ${replyIdx}:`, reply.text);
+          });
+        }
+      });
+
+      setCommentsData((prev) => ({
+        ...prev,
+        [mediaId]: commentsWithReplies,
+      }));
+    }
+  } catch (err) {
+    console.error("❌ Failed to fetch Instagram comments:", err?.response?.data || err.message);
+    showToast(`Failed to fetch comments: ${err?.response?.data?.detail || err.message}`, "error");
+  } finally {
+    setLoadingComments(false);
+  }
+};
+
+// ---------------- Reply to Instagram Comment ----------------
+const handleReplyToInstagramComment = async (commentId, mediaId) => {
+  if (!commentReplyText.trim()) {
+    showToast("Please enter a reply message", "error");
+    return;
+  }
+
+  const accessToken = localStorage.getItem("fbAccessToken");
+  if (!accessToken) {
+    showToast("Missing Instagram credentials. Please login again.", "error");
+    return;
+  }
+
+  // ✅ Optimistic UI update - add reply immediately
+  const tempReplyId = `temp_ig_reply_${Date.now()}`;
+  const newReply = {
+    id: tempReplyId,
+    text: commentReplyText,
+    username: igUsername || localStorage.getItem("igUsername") || "troudzai", // ✅ Use your Instagram username
+    timestamp: new Date().toISOString(),
+  };
+
+  // ✅ Find the comment and add the reply optimistically
+  setCommentsData((prev) => {
+    const mediaComments = prev[mediaId] || [];
+    const updatedComments = mediaComments.map((comment) => {
+      if (comment.id === commentId) {
+        return {
+          ...comment,
+          replies: {
+            data: [...(comment.replies?.data || []), newReply],
+          },
+        };
+      }
+      return comment;
+    });
+    return { ...prev, [mediaId]: updatedComments };
+  });
+
+  const replyTextToSend = commentReplyText;
+  setCommentReplyText("");
+  setReplyingToComment(null);
+
+  try {
+    setLoadingComments(true);
+    const response = await axios.post(`/api/instagram/post/comment/reply`, null, {
+      params: {
+        comment_id: commentId,
+        message: replyTextToSend,
+        access_token: accessToken,
+      },
+    });
+
+    if (response.data.success) {
+      showToast("Reply posted successfully!", "success");
+      // ✅ Refresh comments to get the real reply from backend
+      await fetchInstagramComments(mediaId);
+    } else {
+      // ✅ Revert optimistic update if failed
+      setCommentsData((prev) => {
+        const mediaComments = prev[mediaId] || [];
+        const updatedComments = mediaComments.map((comment) => {
+          if (comment.id === commentId) {
+            return {
+              ...comment,
+              replies: {
+                data: (comment.replies?.data || []).filter((r) => r.id !== tempReplyId),
+              },
+            };
+          }
+          return comment;
+        });
+        return { ...prev, [mediaId]: updatedComments };
+      });
+      setCommentReplyText(replyTextToSend);
+      showToast("Failed to post reply", "error");
+    }
+  } catch (err) {
+    console.error("❌ Failed to reply to Instagram comment:", err?.response?.data || err.message);
+    
+    // ✅ Revert optimistic update on error
+    setCommentsData((prev) => {
+      const mediaComments = prev[mediaId] || [];
+      const updatedComments = mediaComments.map((comment) => {
+        if (comment.id === commentId) {
+          return {
+            ...comment,
+            replies: {
+              data: (comment.replies?.data || []).filter((r) => r.id !== tempReplyId),
+            },
+          };
+        }
+        return comment;
+      });
+      return { ...prev, [mediaId]: updatedComments };
+    });
+    
+    setCommentReplyText(replyTextToSend);
+    showToast(`Failed to reply: ${err?.response?.data?.detail || err.message}`, "error");
+  } finally {
+    setLoadingComments(false);
+  }
+};
+
+// ---------------- Delete Instagram Comment ----------------
+const handleDeleteInstagramComment = async (commentId, mediaId) => {
+  const accessToken = localStorage.getItem("fbAccessToken");
+  if (!accessToken) {
+    showToast("Missing Instagram credentials. Please login again.", "error");
+    return;
+  }
+
+  const confirmDelete = window.confirm("Are you sure you want to delete this comment?");
+  if (!confirmDelete) return;
+
+  try {
+    setLoadingComments(true);
+    const response = await axios.delete(`/api/instagram/comment/delete`, {
+      params: {
+        comment_id: commentId,
+        access_token: accessToken,
+      },
+    });
+
+    if (response.data || response.status === 200) {
+      showToast("Comment deleted successfully!", "success");
+      // Refresh comments to reflect deletion
+      await fetchInstagramComments(mediaId);
+    }
+  } catch (err) {
+    console.error("❌ Failed to delete Instagram comment:", err?.response?.data || err.message);
+    showToast(`Failed to delete comment: ${err?.response?.data?.detail || err.message}`, "error");
+  } finally {
+    setLoadingComments(false);
+  }
+};
+
+// ---------------- Hide/Unhide Instagram Comment ----------------
+const handleHideInstagramComment = async (commentId, mediaId, currentlyHidden = false) => {
+  const accessToken = localStorage.getItem("fbAccessToken");
+  if (!accessToken) {
+    showToast("Missing Instagram credentials. Please login again.", "error");
+    return;
+  }
+
+  try {
+    setLoadingComments(true);
+    const response = await axios.post(`/api/instagram/comment/hide`, null, {
+      params: {
+        comment_id: commentId,
+        hide: !currentlyHidden, // Toggle hide state
+        access_token: accessToken,
+      },
+    });
+
+    if (response.data || response.status === 200) {
+      showToast(`Comment ${!currentlyHidden ? 'hidden' : 'unhidden'} successfully!`, "success");
+      // Refresh comments to reflect hide/unhide state
+      await fetchInstagramComments(mediaId);
+    }
+  } catch (err) {
+    console.error("❌ Failed to hide/unhide Instagram comment:", err?.response?.data || err.message);
+    showToast(`Failed to ${!currentlyHidden ? 'hide' : 'unhide'} comment: ${err?.response?.data?.detail || err.message}`, "error");
   } finally {
     setLoadingComments(false);
   }
 };
 
 // ---------------- Toggle Comments Display ----------------
-const handleToggleComments = async (postId) => {
+const handleToggleComments = async (postId, platform = 'facebook') => {
+  console.log("🔔 toggle comments called for:", { postId, platform });
   if (showCommentsForPost === postId) {
     setShowCommentsForPost(null);
   } else {
     setShowCommentsForPost(postId);
     if (!commentsData[postId]) {
-      await fetchPostComments(postId);
+      if (platform === 'instagram') {
+        await fetchInstagramComments(postId);
+      } else {
+        await fetchPostComments(postId);
+      }
     }
   }
 };
@@ -1439,7 +1732,7 @@ const handleMakeInstagramPost = async () => {
   setSaving(true);
 
   if (!igImageUrl.trim()) {
-    alert("Please enter an image URL for Instagram post");
+    showToast("Please enter an image URL for Instagram post", "error");
     setSaving(false);
     return;
   }
@@ -1448,7 +1741,7 @@ const handleMakeInstagramPost = async () => {
   const accessToken = localStorage.getItem("fbAccessToken");
 
   if (!accessToken || !igUserId) {
-    alert("⚠️ Missing Instagram credentials. Please log in again.");
+    showToast("Missing Instagram credentials. Please log in again.", "error");
     setSaving(false);
     return;
   }
@@ -1490,7 +1783,7 @@ const handleMakeInstagramPost = async () => {
     console.log("✅ Instagram post response:", res.data);
 
     if (res.data.id || res.status === 200) {
-      alert("✅ Instagram post created successfully!");
+      showToast("Instagram post created successfully!", "success");
       
       // Clear form
       setIgImageUrl("");
@@ -1499,12 +1792,12 @@ const handleMakeInstagramPost = async () => {
       setShowPostForm(false);
       setSelectedPlatform(null);
     } else {
-      alert("⚠️ Instagram post creation response unclear. Check console.");
+      showToast("Instagram post creation response unclear. Check console.", "error");
     }
   } catch (err) {
     console.error("❌ Create Instagram post error:", err);
     console.error("📥 Backend error response:", err?.response?.data);
-    alert(`❌ Failed to create Instagram post: ${err?.response?.data?.detail || err.message}`);
+    showToast(`Failed to create Instagram post: ${err?.response?.data?.detail || err.message}`, "error");
   } finally {
     setSaving(false);
   }
@@ -1516,7 +1809,7 @@ const handleMakeInstagramPost = async () => {
   // ---------------- Facebook login ----------------
 const handleFBLogin = () => {
   if (!window.FB || !fbReady) {
-    alert("⚠️ Facebook SDK not ready yet, please wait a second.");
+    showToast("Facebook SDK not ready yet, please wait a second.", "error");
     return;
   }
 
@@ -1572,11 +1865,26 @@ const handleFBLogin = () => {
                 setFbPageId(page_id || null);
                 setFbInstagramId(instagram_business_id || null);
 
-                alert(`✅ Logged in successfully!\nPage ID: ${page_id}\nInstagram ID: ${instagram_business_id ?? "N/A"}`);
+                // ✅ Fetch Instagram username if we have IG business ID
+                if (instagram_business_id && access_token) {
+                  window.FB.api(
+                    `/${instagram_business_id}`,
+                    { fields: 'username', access_token: access_token },
+                    (igData) => {
+                      if (igData && igData.username) {
+                        console.log("✅ Instagram username:", igData.username);
+                        setIgUsername(igData.username);
+                        localStorage.setItem("igUsername", igData.username);
+                      }
+                    }
+                  );
+                }
+
+                showToast(`Logged in successfully! Page ID: ${page_id}, Instagram ID: ${instagram_business_id ?? "N/A"}`, "success");
               })
               .catch((err) => {
                 console.error("❌ Backend sync error:", err);
-                alert("⚠️ Backend sync failed. Check console for details.");
+                showToast("Backend sync failed. Check console for details.", "error");
               });
             }
           );
@@ -1590,7 +1898,7 @@ const handleFBLogin = () => {
     );
   } catch (err) {
     console.error("FB.login error", err);
-    alert("❌ FB login failed. Please refresh and try again.");
+    showToast("FB login failed. Please refresh and try again.", "error");
   }
 };
 
@@ -1635,6 +1943,30 @@ const handleFBLogin = () => {
   // ---------------- Render ----------------
   return (
     <div className={`app-root ${darkMode ? "dark" : "light"}`} style={{ height: "100vh", display: "flex" }}>
+      {/* Toast Notification */}
+      {toast.show && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            backgroundColor: toast.type === 'success' ? '#10b981' : toast.type === 'error' ? '#ef4444' : '#3b82f6',
+            color: 'white',
+            padding: '16px 24px',
+            borderRadius: '8px',
+            boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+            zIndex: 9999,
+            maxWidth: '400px',
+            animation: 'slideIn 0.3s ease-out',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px'
+          }}
+        >
+          <span style={{ fontSize: '14px', fontWeight: '500' }}>{toast.message}</span>
+        </div>
+      )}
+      
       {/* Left Sidebar */}
       <aside className="nav-sidebar">
         <div className="nav-icon logo">
@@ -1833,10 +2165,11 @@ const handleFBLogin = () => {
                       key={m.id}
                       role="button"
                       tabIndex={0}
-                      onClick={() => setSelectedMessage(m)}
+                      onClick={() => { setSelectedMessage(m); handleToggleComments(m.target_id || m.id, (m.platform || '').toLowerCase() === 'instagram' ? 'instagram' : 'facebook'); }}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
+                          if (e.key === "Enter" || e.key === " ") {
                           setSelectedMessage(m);
+                          handleToggleComments(m.target_id || m.id, (m.platform || '').toLowerCase() === 'instagram' ? 'instagram' : 'facebook');
                         }
                       }}
                       style={{
@@ -2382,10 +2715,71 @@ const handleFBLogin = () => {
                     <div style={{ fontSize: 13, marginTop: 6 }}>Choose a page from the dropdown above</div>
                   </div>
                 ) : selectedPlatform === 'instagram' ? (
-                  <div style={{ textAlign: 'center', paddingTop: 30, color: darkMode ? '#9aa7c7' : '#6b7280' }}>
-                    <Mail style={{ width: 48, height: 48, margin: "0 auto 12px" }} />
-                    <div>Instagram DMs coming soon</div>
-                    <div style={{ fontSize: 13, marginTop: 6 }}>Instagram direct messages feature will be available soon</div>
+                  // Instagram DMs - Dummy Conversation
+                  <div
+                    onClick={() => setSelectedDm({
+                      id: 'ig_dummy_1',
+                      username: 'Surya R',
+                      fullName: 'Surya R',
+                      avatar: null,
+                      userId: 'ig_user_1',
+                      platform: 'instagram',
+                      messages: [{
+                        id: 'ig_msg_1',
+                        text: 'Hii',
+                        sender: 'Surya R',
+                        time: new Date().setHours(11, 43, 0, 0),
+                        isMe: false
+                      }]
+                    })}
+                    style={{
+                      display: "flex",
+                      gap: 10,
+                      padding: 12,
+                      borderRadius: 10,
+                      cursor: "pointer",
+                      marginBottom: 10,
+                      background: selectedDm?.id === 'ig_dummy_1' ? "#006CFC" : darkMode ? "#0b1a2b" : "#eef7ff",
+                      color: selectedDm?.id === 'ig_dummy_1' ? "#fff" : darkMode ? "#e6eefc" : "#0b1c3a",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 8,
+                        backgroundColor: darkMode ? "#1e3a5f" : "#e0e7ff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        overflow: "hidden",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <div style={{ color: darkMode ? "#fff" : "#4f46e5", fontWeight: 600, fontSize: 18 }}>
+                        S
+                      </div>
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <strong>Surya R</strong>
+                      </div>
+                      <div
+                        style={{
+                          marginTop: 6,
+                          fontSize: 14,
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
+                        }}
+                      >
+                        Hii
+                      </div>
+                      <div style={{ marginTop: 4, fontSize: 12, color: darkMode ? "#94a3b8" : "#6b7280" }}>
+                        11:43
+                      </div>
+                    </div>
                   </div>
                 ) : dms.length === 0 ? (
                   <div
@@ -2647,7 +3041,7 @@ const handleFBLogin = () => {
                               >
                                 {/* Post Header */}
                                 <div 
-                                  onClick={() => setSelectedPost(post)}
+                                  onClick={() => { setSelectedPost(post); handleToggleComments(post.id, 'facebook'); }}
                                   style={{ 
                                     display: 'flex', 
                                     justifyContent: 'space-between', 
@@ -3349,6 +3743,216 @@ const handleFBLogin = () => {
                                     🎥 Video Post
                                   </div>
                                 )}
+
+                                {/* Action Buttons for Instagram */}
+                                <div style={{
+                                  display: 'flex',
+                                  gap: 8,
+                                  marginTop: 12,
+                                  paddingTop: 12,
+                                  borderTop: '1px solid ' + (darkMode ? '#374151' : '#e5e7eb')
+                                }}>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleComments(post.id, 'instagram');
+                                    }}
+                                    style={{
+                                      flex: 1,
+                                      padding: '8px 12px',
+                                      borderRadius: 6,
+                                      background: showCommentsForPost === post.id ? (darkMode ? '#374151' : '#f3f4f6') : 'transparent',
+                                      border: 'none',
+                                      color: darkMode ? '#d1d5db' : '#374151',
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      gap: 6,
+                                      fontSize: 14,
+                                      fontWeight: 500
+                                    }}
+                                  >
+                                    <MessageCircle size={16} />
+                                    {showCommentsForPost === post.id ? 'Hide Comments' : 'View Comments'}
+                                  </button>
+                                </div>
+
+                                {/* Comments Section for Instagram */}
+                                {showCommentsForPost === post.id && (
+                                  <div style={{
+                                    marginTop: 12,
+                                    paddingTop: 12,
+                                    borderTop: '1px solid ' + (darkMode ? '#374151' : '#e5e7eb')
+                                  }}>
+                                    {loadingComments ? (
+                                      <div style={{ textAlign: 'center', padding: 20, color: darkMode ? '#94a3b8' : '#6b7280' }}>
+                                        Loading comments...
+                                      </div>
+                                    ) : commentsData[post.id]?.length > 0 ? (
+                                      commentsData[post.id].map((comment) => (
+                                        <div
+                                          key={comment.id}
+                                          style={{
+                                            marginBottom: 12,
+                                            padding: 12,
+                                            borderRadius: 8,
+                                            background: darkMode ? '#0f172a' : '#f9fafb'
+                                          }}
+                                        >
+                                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 8 }}>
+                                            <div style={{ flex: 1 }}>
+                                              <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>
+                                                {comment.username || comment.from?.name || 'User'}
+                                              </div>
+                                              <div style={{ fontSize: 14, color: darkMode ? '#d1d5db' : '#374151' }}>
+                                                {comment.text || comment.message}
+                                              </div>
+                                            </div>
+                                            <div style={{ fontSize: 11, color: darkMode ? '#94a3b8' : '#6b7280', whiteSpace: 'nowrap', marginLeft: 12 }}>
+                                              {comment.timestamp ? new Date(comment.timestamp).toLocaleDateString() : ''}
+                                            </div>
+                                          </div>
+                                          
+                                          {/* Action Buttons */}
+                                          <div style={{ display: 'flex', gap: 8 }}>
+                                            <button
+                                              onClick={() => setReplyingToComment(replyingToComment === comment.id ? null : comment.id)}
+                                              style={{
+                                                padding: '4px 8px',
+                                                fontSize: 12,
+                                                borderRadius: 4,
+                                                border: 'none',
+                                                background: replyingToComment === comment.id ? (darkMode ? '#374151' : '#e5e7eb') : 'transparent',
+                                                color: darkMode ? '#9ca3af' : '#6b7280',
+                                                cursor: 'pointer',
+                                                fontWeight: 500,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: 4
+                                              }}
+                                            >
+                                              {replyingToComment === comment.id ? 'Cancel' : 'Reply'}
+                                            </button>
+                                            
+                                            <button
+                                              onClick={() => handleDeleteInstagramComment(comment.id, post.id)}
+                                              style={{
+                                                padding: '4px 8px',
+                                                fontSize: 12,
+                                                borderRadius: 4,
+                                                border: 'none',
+                                                background: 'transparent',
+                                                color: '#ef4444',
+                                                cursor: 'pointer',
+                                                fontWeight: 500,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: 4
+                                              }}
+                                            >
+                                              <Trash2 size={14} />
+                                              Delete
+                                            </button>
+                                            
+                                            <button
+                                              onClick={() => handleHideInstagramComment(comment.id, post.id, comment.is_hidden)}
+                                              style={{
+                                                padding: '4px 8px',
+                                                fontSize: 12,
+                                                borderRadius: 4,
+                                                border: 'none',
+                                                background: 'transparent',
+                                                color: darkMode ? '#9ca3af' : '#6b7280',
+                                                cursor: 'pointer',
+                                                fontWeight: 500,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: 4
+                                              }}
+                                            >
+                                              {comment.is_hidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                                              {comment.is_hidden ? 'Unhide' : 'Hide'}
+                                            </button>
+                                          </div>
+
+                                          {/* Reply Input */}
+                                          {replyingToComment === comment.id && (
+                                            <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
+                                              <input
+                                                type="text"
+                                                value={commentReplyText}
+                                                onChange={(e) => setCommentReplyText(e.target.value)}
+                                                placeholder="Write a reply..."
+                                                style={{
+                                                  flex: 1,
+                                                  padding: '8px 12px',
+                                                  borderRadius: 6,
+                                                  border: '1px solid ' + (darkMode ? '#374151' : '#d1d5db'),
+                                                  background: darkMode ? '#1f2937' : '#fff',
+                                                  color: darkMode ? '#e5e7eb' : '#111827',
+                                                  fontSize: 13
+                                                }}
+                                                onKeyPress={(e) => {
+                                                  if (e.key === 'Enter' && !loadingComments) {
+                                                    handleReplyToInstagramComment(comment.id, post.id);
+                                                  }
+                                                }}
+                                              />
+                                              <button
+                                                onClick={() => handleReplyToInstagramComment(comment.id, post.id)}
+                                                disabled={loadingComments || !commentReplyText.trim()}
+                                                style={{
+                                                  padding: '8px 16px',
+                                                  borderRadius: 6,
+                                                  border: 'none',
+                                                  background: (!commentReplyText.trim() || loadingComments) ? '#9ca3af' : '#E4405F',
+                                                  color: '#fff',
+                                                  cursor: (!commentReplyText.trim() || loadingComments) ? 'not-allowed' : 'pointer',
+                                                  fontSize: 13,
+                                                  fontWeight: 500
+                                                }}
+                                              >
+                                                {loadingComments ? '...' : 'Send'}
+                                              </button>
+                                            </div>
+                                          )}
+
+                                          {/* Nested Replies for Instagram */}
+                                          {comment.replies && comment.replies.data && comment.replies.data.length > 0 && (
+                                            <div style={{ marginTop: 12, marginLeft: 20, paddingLeft: 12, borderLeft: '2px solid ' + (darkMode ? '#374151' : '#e5e7eb') }}>
+                                              {comment.replies.data.map((reply) => (
+                                                <div
+                                                  key={reply.id}
+                                                  style={{
+                                                    marginBottom: 8,
+                                                    padding: 8,
+                                                    borderRadius: 6,
+                                                    background: darkMode ? '#1e293b' : '#f1f5f9'
+                                                  }}
+                                                >
+                                                  <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>
+                                                    {reply.username || 'User'}
+                                                  </div>
+                                                  <div style={{ fontSize: 13, color: darkMode ? '#cbd5e1' : '#475569' }}>
+                                                    {reply.text}
+                                                  </div>
+                                                  <div style={{ fontSize: 10, color: darkMode ? '#94a3b8' : '#94a3b8', marginTop: 4 }}>
+                                                    {reply.timestamp ? new Date(reply.timestamp).toLocaleDateString() : ''}
+                                                  </div>
+                                                </div>
+                                              ))}
+                                            </div>
+                                          )}
+                                        </div>
+                                      ))
+                                    ) : (
+                                      <div style={{ textAlign: 'center', padding: 20, color: darkMode ? '#94a3b8' : '#6b7280' }}>
+                                        No comments yet
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             ))}
                           </div>
@@ -3356,72 +3960,7 @@ const handleFBLogin = () => {
                       </>
                     )}
 
-                    {/* Old Posts List - Remove this section as we moved it to Facebook platform view */}
-                    {!showPostForm && !selectedPlatform && posts.length > 0 && (
-                      <div style={{ display: 'none' }}>
-                          {posts.map((post) => (
-                            <div
-                              key={post.id}
-                              onClick={() => setSelectedPost(post)}
-                              style={{
-                                padding: 16,
-                                borderRadius: 10,
-                                marginBottom: 12,
-                                background: darkMode ? '#1f2937' : '#fff',
-                                border: '1px solid ' + (darkMode ? '#374151' : '#e5e7eb'),
-                                cursor: "pointer"
-                              }}
-                            >
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                  {/* ✅ Author avatar */}
-                                  {post.authorImage && (
-                                    <img
-                                      src={post.authorImage}
-                                      alt={post.authorName}
-                                      style={{
-                                        width: 32,
-                                        height: 32,
-                                        borderRadius: '50%',
-                                        objectFit: 'cover'
-                                      }}
-                                    />
-                                  )}
-                                  <div>
-                                    <strong style={{ fontSize: 16 }}>{post.caption || post.content.slice(0, 30)}</strong>
-                                    <div style={{ fontSize: 12, color: darkMode ? '#94a3b8' : '#6b7280', marginTop: 4 }}>
-                                      Posted by: {post.authorName || post.page}
-                                    </div>
-                                  </div>
-                                </div>
-                                <small style={{ color: darkMode ? '#94a3b8' : '#6b7280', fontSize: 12 }}>
-                                  {new Date(post.timestamp).toLocaleDateString()}
-                                </small>
-                              </div>
-                              <p style={{ marginBottom: 12, color: darkMode ? '#d1d5db' : '#374151' }}>
-                                {post.content.length > 150 ? post.content.slice(0, 150) + "..." : post.content}
-                              </p>
-                              {post.mediaUrl && (
-                                <img
-                                  src={post.mediaUrl}
-                                  alt="Post"
-                                  style={{
-                                    width: '100%',
-                                    maxHeight: 300,
-                                    objectFit: 'cover',
-                                    borderRadius: 8,
-                                    marginTop: 8
-                                  }}
-                                  onError={(e) => {
-                                    console.log("Image load error for:", post.mediaUrl);
-                                    e.target.style.display = 'none';
-                                  }}
-                                />
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                    )}
+                    {/* Old Posts List removed to avoid duplicate legacy rendering */}
                   </>
                 )}
               </div>
@@ -3838,7 +4377,12 @@ const handleFBLogin = () => {
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
                           e.preventDefault();
-                          handleSendDm();
+                          // Handle Instagram DM send
+                          if (selectedDm.platform === 'instagram') {
+                            handleSendInstagramDm();
+                          } else {
+                            handleSendDm();
+                          }
                         }
                       }}
                       placeholder="Type your message and press Enter"
@@ -3846,7 +4390,14 @@ const handleFBLogin = () => {
                     />
                     <button
                       type="button"
-                      onClick={handleSendDm}
+                      onClick={() => {
+                        // Handle Instagram DM send
+                        if (selectedDm.platform === 'instagram') {
+                          handleSendInstagramDm();
+                        } else {
+                          handleSendDm();
+                        }
+                      }}
                       disabled={!dmText.trim()}
                       className="send-button"
                       style={{
