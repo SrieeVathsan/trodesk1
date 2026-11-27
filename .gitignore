@@ -16,6 +16,7 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+__pycache__/
 
 # Node
 node_modules/
@@ -59,3 +60,5 @@ keyForMe.pem
 .vercel
 
 node_modules/
+
+trodesk-backend.tar

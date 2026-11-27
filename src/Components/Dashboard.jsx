@@ -56,19 +56,19 @@ const Dashboard = () => {
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [postContent, setPostContent] = useState("");
-  
+
   // Instagram specific states
   const [igImageUrl, setIgImageUrl] = useState("");
   const [igCaption, setIgCaption] = useState("");
   const [igUsernames, setIgUsernames] = useState("");
-  
+
   // Comments and replies states
   const [showCommentsForPost, setShowCommentsForPost] = useState(null);
   const [commentsData, setCommentsData] = useState({});
   const [replyingToComment, setReplyingToComment] = useState(null);
   const [commentReplyText, setCommentReplyText] = useState("");
   const [loadingComments, setLoadingComments] = useState(false);
-  
+
   const [fbUser, setFbUser] = useState(null);
   const [igUserId, setIgUserId] = useState(null);
   const [fbReady, setFbReady] = useState(false);
@@ -78,9 +78,9 @@ const Dashboard = () => {
   const messagesEndRef = useRef(null);
   const fbPollRef = useRef(0);
 
-const [fbPageId, setFbPageId] = useState(null);
-const [fbInstagramId, setFbInstagramId] = useState(null);
-const [igUsername, setIgUsername] = useState(null); // ✅ Store Instagram username
+  const [fbPageId, setFbPageId] = useState(null);
+  const [fbInstagramId, setFbInstagramId] = useState(null);
+  const [igUsername, setIgUsername] = useState(null); // ✅ Store Instagram username
 
 
   useEffect(() => {
@@ -238,7 +238,7 @@ const [igUsername, setIgUsername] = useState(null); // ✅ Store Instagram usern
       setSelectedMessage(null);
       setSelectedDm(null);
     }
-    
+
     // Reset platform selections when switching tabs
     if (activeTab === "mentions") {
       setSelectedPlatform(null); // Reset posts/DMs platform
@@ -258,114 +258,114 @@ const [igUsername, setIgUsername] = useState(null); // ✅ Store Instagram usern
 
   // ---------------- Backend API calls ----------------
   // ---------------- Fetch Facebook Mentions ----------------
-const fetchFacebookMentions = useCallback(async () => {
-  const pageId = localStorage.getItem("fbPageId");
-  const pageAccessToken = localStorage.getItem("fbAccessToken");
+  const fetchFacebookMentions = useCallback(async () => {
+    const pageId = localStorage.getItem("fbPageId");
+    const pageAccessToken = localStorage.getItem("fbAccessToken");
 
-  if (!fbUser) {
-    showToast("Please login first to view Facebook mentions", "error");
-    return;
-  }
+    if (!fbUser) {
+      showToast("Please login first to view Facebook mentions", "error");
+      return;
+    }
 
-  if (!pageId || !pageAccessToken) {
-    console.warn("⚠️ Missing pageId or accessToken for Facebook mentions");
-    return;
-  }
+    if (!pageId || !pageAccessToken) {
+      console.warn("⚠️ Missing pageId or accessToken for Facebook mentions");
+      return;
+    }
 
-  console.log("🔑 Facebook Mentions Params:", {
-    access_token: pageAccessToken ? pageAccessToken.slice(0, 10) + "..." : null,
-    page_id: pageId,
-  });
-
-  setLoading(true);
-  try {
-    const res = await axios.get("/api/facebook/mentions", {
-      params: {
-        access_token: pageAccessToken,
-        page_id: pageId,
-      },
+    console.log("🔑 Facebook Mentions Params:", {
+      access_token: pageAccessToken ? pageAccessToken.slice(0, 10) + "..." : null,
+      page_id: pageId,
     });
 
-    console.log("✅ Facebook mentions response:", res.data);
+    setLoading(true);
+    try {
+      const res = await axios.get("/api/facebook/mentions", {
+        params: {
+          access_token: pageAccessToken,
+          page_id: pageId,
+        },
+      });
 
-    const data = res.data?.data || [];
-    const fbMentions = data.map((item, i) => ({
-      platform: "Facebook",
-      id: item.id || `fb_m_${i}`,
-      target_id: item.post_id || item.object_id || item.id || `fb_target_${i}`,
-      message: item.message || item.text || "",
-      time: item.created_time || item.timestamp || new Date().toISOString(),
-      username: item.from?.name || item.username || "Facebook User",
-      mediaUrl: item.full_picture || "",
-      permalink: item.permalink_url || item.permalink || "",
-      replies: item.replies || [],
-      authorImage: item.from?.picture?.data?.url || "",
-      profileUrl: item.permalink_url || item.permalink || "",
-    }));
+      console.log("✅ Facebook mentions response:", res.data);
 
-    console.log("✅ Parsed Facebook mentions:", fbMentions);
-    setMentions(fbMentions);
-  } catch (err) {
-    console.error("❌ Fetch Facebook Mentions error:", err);
-    setMentions([]);
-  } finally {
-    setLoading(false);
-  }
-}, [fbUser]);
+      const data = res.data?.data || [];
+      const fbMentions = data.map((item, i) => ({
+        platform: "Facebook",
+        id: item.id || `fb_m_${i}`,
+        target_id: item.post_id || item.object_id || item.id || `fb_target_${i}`,
+        message: item.message || item.text || "",
+        time: item.created_time || item.timestamp || new Date().toISOString(),
+        username: item.from?.name || item.username || "Facebook User",
+        mediaUrl: item.full_picture || "",
+        permalink: item.permalink_url || item.permalink || "",
+        replies: item.replies || [],
+        authorImage: item.from?.picture?.data?.url || "",
+        profileUrl: item.permalink_url || item.permalink || "",
+      }));
 
-// ---------------- Fetch Instagram Mentions ----------------
-const fetchInstagramMentions = useCallback(async () => {
-  const igUserId = localStorage.getItem("fbInstagramId");
-  const pageAccessToken = localStorage.getItem("fbAccessToken");
+      console.log("✅ Parsed Facebook mentions:", fbMentions);
+      setMentions(fbMentions);
+    } catch (err) {
+      console.error("❌ Fetch Facebook Mentions error:", err);
+      setMentions([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [fbUser]);
 
-  if (!fbUser) {
-    showToast("Please login first to view Instagram mentions", "error");
-    return;
-  }
+  // ---------------- Fetch Instagram Mentions ----------------
+  const fetchInstagramMentions = useCallback(async () => {
+    const igUserId = localStorage.getItem("fbInstagramId");
+    const pageAccessToken = localStorage.getItem("fbAccessToken");
 
-  if (!igUserId || !pageAccessToken) {
-    console.warn("⚠️ Missing igUserId or accessToken for Instagram mentions");
-    return;
-  }
+    if (!fbUser) {
+      showToast("Please login first to view Instagram mentions", "error");
+      return;
+    }
 
-  console.log("🔑 Instagram Mentions Params:", {
-    access_token: pageAccessToken ? pageAccessToken.slice(0, 10) + "..." : null,
-    ig_user_id: igUserId,
-  });
+    if (!igUserId || !pageAccessToken) {
+      console.warn("⚠️ Missing igUserId or accessToken for Instagram mentions");
+      return;
+    }
 
-  setLoading(true);
-  try {
-    const res = await axios.get("/api/instagram/mentions", {
-      params: {
-        access_token: pageAccessToken,
-        ig_user_id: igUserId,
-      },
+    console.log("🔑 Instagram Mentions Params:", {
+      access_token: pageAccessToken ? pageAccessToken.slice(0, 10) + "..." : null,
+      ig_user_id: igUserId,
     });
 
-    console.log("✅ Instagram mentions response:", res.data);
+    setLoading(true);
+    try {
+      const res = await axios.get("/api/instagram/mentions", {
+        params: {
+          access_token: pageAccessToken,
+          ig_user_id: igUserId,
+        },
+      });
 
-    const data = res.data?.data || [];
-    const igMentions = data.map((item, i) => ({
-      platform: "Instagram",
-      id: item.id || `ig_m_${i}`,
-      target_id: item.media_id || item.id || `ig_target_${i}`,
-      message: item.caption || "",
-      time: item.timestamp || new Date().toISOString(),
-      username: item.username || "Instagram User",
-      mediaUrl: item.media_url || "",
-      permalink: item.permalink || "",
-      replies: [],
-    }));
+      console.log("✅ Instagram mentions response:", res.data);
 
-    console.log("✅ Parsed Instagram mentions:", igMentions);
-    setMentions(igMentions);
-  } catch (err) {
-    console.error("❌ Fetch Instagram Mentions error:", err);
-    setMentions([]);
-  } finally {
-    setLoading(false);
-  }
-}, [fbUser]);
+      const data = res.data?.data || [];
+      const igMentions = data.map((item, i) => ({
+        platform: "Instagram",
+        id: item.id || `ig_m_${i}`,
+        target_id: item.media_id || item.id || `ig_target_${i}`,
+        message: item.caption || "",
+        time: item.timestamp || new Date().toISOString(),
+        username: item.username || "Instagram User",
+        mediaUrl: item.media_url || "",
+        permalink: item.permalink || "",
+        replies: [],
+      }));
+
+      console.log("✅ Parsed Instagram mentions:", igMentions);
+      setMentions(igMentions);
+    } catch (err) {
+      console.error("❌ Fetch Instagram Mentions error:", err);
+      setMentions([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [fbUser]);
 
   // ---------------- Fetch DMs ----------------
   const fetchDms = useCallback(async () => {
@@ -476,42 +476,42 @@ const fetchInstagramMentions = useCallback(async () => {
   // }, []);
 
   // ---------------- Fetch IG Mentions ----------------
-// const fetchIgMentions = useCallback(async () => {
-//   const storedPageId = localStorage.getItem("fbPageId");
-//   const storedAccessToken = localStorage.getItem("fbAccessToken");
-//   const storedIgUserId = localStorage.getItem("fbInstagramId");
+  // const fetchIgMentions = useCallback(async () => {
+  //   const storedPageId = localStorage.getItem("fbPageId");
+  //   const storedAccessToken = localStorage.getItem("fbAccessToken");
+  //   const storedIgUserId = localStorage.getItem("fbInstagramId");
 
-//   const pageId = storedPageId;
-//   const accessToken = storedAccessToken;
-//   const igUserId = storedIgUserId;
+  //   const pageId = storedPageId;
+  //   const accessToken = storedAccessToken;
+  //   const igUserId = storedIgUserId;
 
-//   if (!pageId || !accessToken || !igUserId) {
-//     console.warn("⚠️ Missing Page ID, IG User ID, or Access Token");
-//     return null;
-//   }
+  //   if (!pageId || !accessToken || !igUserId) {
+  //     console.warn("⚠️ Missing Page ID, IG User ID, or Access Token");
+  //     return null;
+  //   }
 
-//   try {
-//     const res = await axios.get("/api/instagram/mentions", {
-//       params: {
-//         page_id: pageId,          // ✅ Facebook Page ID
-//         access_token: accessToken, // ✅ Page access token
-//         ig_user_id: igUserId,     // ✅ Instagram Business User ID
-//       },
-//     });
+  //   try {
+  //     const res = await axios.get("/api/instagram/mentions", {
+  //       params: {
+  //         page_id: pageId,          // ✅ Facebook Page ID
+  //         access_token: accessToken, // ✅ Page access token
+  //         ig_user_id: igUserId,     // ✅ Instagram Business User ID
+  //       },
+  //     });
 
-//     console.log("✅ IG Mentions:", res.data);
-//     return res.data;
-//   } catch (err) {
-//     console.error("❌ Fetch IG Mentions error:", err.response?.data || err.message);
-//     return null;
-//   }
-// }, []);
+  //     console.log("✅ IG Mentions:", res.data);
+  //     return res.data;
+  //   } catch (err) {
+  //     console.error("❌ Fetch IG Mentions error:", err.response?.data || err.message);
+  //     return null;
+  //   }
+  // }, []);
 
-//  useEffect(() => {
-//     fetchIgMentions();
+  //  useEffect(() => {
+  //     fetchIgMentions();
 
-  
-//     }, []);
+
+  //     }, []);
 
 
   // ---------------- Fetch Posts ----------------
@@ -546,11 +546,11 @@ const fetchInstagramMentions = useCallback(async () => {
 
       const postsFormatted = data.map((item, i) => {
         console.log(`📝 Post ${i} raw item:`, JSON.stringify(item, null, 2));
-        
+
         // ✅ This is from tagged posts, so there's no post image (full_picture)
         // Only profile picture from 'from.picture.data.url'
         // Post images would need a different API endpoint like /{post-id}?fields=attachments
-        
+
         // ✅ Get author info from the 'from' field
         const authorName = item.from?.name || "Unknown Author";
         const authorImage = item.from?.picture?.data?.url || "";
@@ -565,7 +565,7 @@ const fetchInstagramMentions = useCallback(async () => {
           content: item.message || "",
           page: authorName, // ✅ Use author name
           timestamp: item.created_time || new Date().toISOString(),
-          mediaUrl:item.full_picture || "", // ✅ Tagged posts don't include post images by default
+          mediaUrl: item.full_picture || "", // ✅ Tagged posts don't include post images by default
           permalink: item.permalink_url || "#",
           // ✅ Add author information
           authorName: authorName,
@@ -655,7 +655,7 @@ const fetchInstagramMentions = useCallback(async () => {
   }, [selectedMentionPlatform, fbUser, fetchFacebookMentions, fetchInstagramMentions]);
 
   // --- fetch pages ---
- const fetchPages = useCallback(async () => {
+  const fetchPages = useCallback(async () => {
     if (!fbUser?.accessToken) {
       console.warn("⚠️ No fbUser or accessToken available for fetching pages");
       return;
@@ -696,46 +696,46 @@ const fetchInstagramMentions = useCallback(async () => {
     fetchPages();
   }, [fetchPages]);
 
-useEffect(() => {
-  const fetchUserPages = async () => {
-    // The `fbUser` state should contain the User ID after the initial Facebook login.
-    if (!fbUser || !fbUser.id) {
-      console.warn("No user ID found, skipping fetchUserPages");
-      return;
-    }
-
-    try {
-      // ✅ CORRECT: Call your own backend endpoint, passing only the user's ID.
-      const res = await axios.get(
-        `api/user-pages?userId=${fbUser.id}`
-      );
-
-      const pagesData = res.data?.pages || [];
-      setPages(pagesData);
-      console.log("✅ User Pages fetched securely:", pagesData);
-
-      // ✅ CORRECT: Store only non-sensitive data in localStorage.
-      if (pagesData.length > 0) {
-        // --- FIX: Get the first element of the array ---
-        const firstPage = pagesData[0];
-        localStorage.setItem("fbPageId", firstPage.id);
-        localStorage.setItem("fbPageName", firstPage.name);
-        // Set the selected page state
-        setSelectedPage(firstPage); 
+  useEffect(() => {
+    const fetchUserPages = async () => {
+      // The `fbUser` state should contain the User ID after the initial Facebook login.
+      if (!fbUser || !fbUser.id) {
+        console.warn("No user ID found, skipping fetchUserPages");
+        return;
       }
-    } catch (err) {
-      console.error(
-        "❌ Failed to fetch Facebook pages from backend:",
-        err.response?.data || err.message
-      );
-    }
-  };
 
-  // Only run the effect when the `fbUser` state is present and changes.
-  if (fbUser) {
-    fetchUserPages();
-  }
-}, [fbUser]); // Dependency array ensures the effect runs when `fbUser` changes
+      try {
+        // ✅ CORRECT: Call your own backend endpoint, passing only the user's ID.
+        const res = await axios.get(
+          `api/user-pages?userId=${fbUser.id}`
+        );
+
+        const pagesData = res.data?.pages || [];
+        setPages(pagesData);
+        console.log("✅ User Pages fetched securely:", pagesData);
+
+        // ✅ CORRECT: Store only non-sensitive data in localStorage.
+        if (pagesData.length > 0) {
+          // --- FIX: Get the first element of the array ---
+          const firstPage = pagesData[0];
+          localStorage.setItem("fbPageId", firstPage.id);
+          localStorage.setItem("fbPageName", firstPage.name);
+          // Set the selected page state
+          setSelectedPage(firstPage);
+        }
+      } catch (err) {
+        console.error(
+          "❌ Failed to fetch Facebook pages from backend:",
+          err.response?.data || err.message
+        );
+      }
+    };
+
+    // Only run the effect when the `fbUser` state is present and changes.
+    if (fbUser) {
+      fetchUserPages();
+    }
+  }, [fbUser]); // Dependency array ensures the effect runs when `fbUser` changes
 
 
 
@@ -743,76 +743,76 @@ useEffect(() => {
   // ---------------- Auto Fetch Data After Login ----------------
 
   // 1️⃣ Fetch pages right after Facebook login
-useEffect(() => {
-  const getPages = async () => {
-    if (!fbUser) return;
+  useEffect(() => {
+    const getPages = async () => {
+      if (!fbUser) return;
 
-    console.log("👤 fbUser set, fetching Facebook Pages...");
-    await fetchPages(); // ⬅️ Call it here
-  };
+      console.log("👤 fbUser set, fetching Facebook Pages...");
+      await fetchPages(); // ⬅️ Call it here
+    };
 
-  getPages();
-}, [fbUser, fetchPages]);
+    getPages();
+  }, [fbUser, fetchPages]);
 
-// useEffect(() => {
-//   const loadData = async () => {
-//     if (!fbUser || pages.length === 0) return;
+  // useEffect(() => {
+  //   const loadData = async () => {
+  //     if (!fbUser || pages.length === 0) return;
 
-//     console.log("👤 fbUser set, fetching data...");
+  //     console.log("👤 fbUser set, fetching data...");
 
-//     const firstPage = pages[0];
-//     if (!firstPage?.id || !firstPage?.access_token) {
-//       console.warn("⚠️ Missing page id or token");
-//       return;
-//     }
+  //     const firstPage = pages[0];
+  //     if (!firstPage?.id || !firstPage?.access_token) {
+  //       console.warn("⚠️ Missing page id or token");
+  //       return;
+  //     }
 
-//     try {
-//       // ✅ 1️⃣ Fetch IG Business Account
-//       const igAcc = await fetchIgBusinessAccount(firstPage.id, firstPage.access_token);
-//       if (!igAcc?.ig_user_id) {
-//         console.warn("⚠️ No IG user ID found for the page");
-//         return;
-//       }
+  //     try {
+  //       // ✅ 1️⃣ Fetch IG Business Account
+  //       const igAcc = await fetchIgBusinessAccount(firstPage.id, firstPage.access_token);
+  //       if (!igAcc?.ig_user_id) {
+  //         console.warn("⚠️ No IG user ID found for the page");
+  //         return;
+  //       }
 
-//       // ✅ 2️⃣ Fetch all mentions (Facebook + IG + X)
-//       await fetchAllMentions();
+  //       // ✅ 2️⃣ Fetch all mentions (Facebook + IG + X)
+  //       await fetchAllMentions();
 
-//       // ✅ 3️⃣ Fetch direct messages
-//       await fetchDms();
+  //       // ✅ 3️⃣ Fetch direct messages
+  //       await fetchDms();
 
-//       // ✅ 4️⃣ Optionally fetch only Instagram mentions directly (if needed)
-//       const igMentions = await fetchIgMentions(firstPage.access_token, igAcc.ig_user_id);
-//       if (igMentions?.data) {
-//         setMentions((prev) => [
-//           ...prev,
-//           ...igMentions.data.map((m, i) => ({
-//             platform: "Instagram",
-//             id: m.id || `ig_${i}`,
-//             message: m.caption || "",
-//             content: m.caption || "",
-//             time: m.timestamp || new Date().toISOString(),
-//             mediaId: m.id,
-//             username: m.username || "Instagram User",
-//             mediaUrl: m.media_url || "",
-//             permalink: m.permalink || "",
-//             replies: [],
-//           })),
-//         ]);
-//       }
-//     } catch (err) {
-//       console.error("❌ Error fetching all data:", err);
-//     }
-//   };
+  //       // ✅ 4️⃣ Optionally fetch only Instagram mentions directly (if needed)
+  //       const igMentions = await fetchIgMentions(firstPage.access_token, igAcc.ig_user_id);
+  //       if (igMentions?.data) {
+  //         setMentions((prev) => [
+  //           ...prev,
+  //           ...igMentions.data.map((m, i) => ({
+  //             platform: "Instagram",
+  //             id: m.id || `ig_${i}`,
+  //             message: m.caption || "",
+  //             content: m.caption || "",
+  //             time: m.timestamp || new Date().toISOString(),
+  //             mediaId: m.id,
+  //             username: m.username || "Instagram User",
+  //             mediaUrl: m.media_url || "",
+  //             permalink: m.permalink || "",
+  //             replies: [],
+  //           })),
+  //         ]);
+  //       }
+  //     } catch (err) {
+  //       console.error("❌ Error fetching all data:", err);
+  //     }
+  //   };
 
-//   loadData();
-// }, [
-//   fbUser,
-//   pages,
-//   fetchAllMentions,
-//   fetchDms,
-//   fetchIgBusinessAccount,
-//   fetchIgMentions,
-// ]);
+  //   loadData();
+  // }, [
+  //   fbUser,
+  //   pages,
+  //   fetchAllMentions,
+  //   fetchDms,
+  //   fetchIgBusinessAccount,
+  //   fetchIgMentions,
+  // ]);
 
 
   // ---------------- Reply to mention ----------------
@@ -820,7 +820,7 @@ useEffect(() => {
     if (!selectedMessage || !replyText.trim()) return;
 
     const accessToken = localStorage.getItem("fbAccessToken");
-    
+
     if (!accessToken) {
       showToast("Access token not found. Please login again.", "error");
       return;
@@ -844,9 +844,9 @@ useEffect(() => {
       prev.map((m) =>
         m.id === selectedMessage.id
           ? {
-              ...m,
-              replies: [...(m.replies || []), newReply],
-            }
+            ...m,
+            replies: [...(m.replies || []), newReply],
+          }
           : m
       )
     );
@@ -854,15 +854,15 @@ useEffect(() => {
     setSelectedMessage((prev) =>
       prev
         ? {
-            ...prev,
-            replies: [...(prev.replies || []), newReply],
-          }
+          ...prev,
+          replies: [...(prev.replies || []), newReply],
+        }
         : prev
     );
 
     try {
       let response;
-      
+
       // ✅ Check platform and call appropriate backend API
       if (selectedMessage.platform === "Instagram") {
         console.log("🔍 Sending Instagram reply with:", {
@@ -912,7 +912,7 @@ useEffect(() => {
       // ✅ SUCCESS: Remove sending state and confirm reply
       console.log("📊 Response data:", response?.data);
       console.log("📊 Success check:", response?.data.success);
-      
+
       if (response?.data.success) {
         const confirmedReply = {
           ...newReply,
@@ -929,9 +929,9 @@ useEffect(() => {
           const updated = prev.map((m) =>
             m.id === selectedMessage.id
               ? {
-                  ...m,
-                  replies: m.replies.map(r => r.id === newReply.id ? confirmedReply : r),
-                }
+                ...m,
+                replies: m.replies.map(r => r.id === newReply.id ? confirmedReply : r),
+              }
               : m
           );
           console.log("✅ Updated mentions:", updated);
@@ -941,9 +941,9 @@ useEffect(() => {
         setSelectedMessage((prev) => {
           const updated = prev
             ? {
-                ...prev,
-                replies: prev.replies.map(r => r.id === newReply.id ? confirmedReply : r),
-              }
+              ...prev,
+              replies: prev.replies.map(r => r.id === newReply.id ? confirmedReply : r),
+            }
             : prev;
           console.log("✅ Updated selected message:", updated);
           return updated;
@@ -956,15 +956,15 @@ useEffect(() => {
       }
     } catch (err) {
       console.error("❌ Error sending reply:", err);
-      
+
       // ❌ FAILED: Smoothly revert UI changes
       setMentions((prev) =>
         prev.map((m) =>
           m.id === selectedMessage.id
             ? {
-                ...m,
-                replies: m.replies.filter(r => r.id !== newReply.id),
-              }
+              ...m,
+              replies: m.replies.filter(r => r.id !== newReply.id),
+            }
             : m
         )
       );
@@ -972,9 +972,9 @@ useEffect(() => {
       setSelectedMessage((prev) =>
         prev
           ? {
-              ...prev,
-              replies: prev.replies.filter(r => r.id !== newReply.id),
-            }
+            ...prev,
+            replies: prev.replies.filter(r => r.id !== newReply.id),
+          }
           : prev
       );
 
@@ -1022,14 +1022,14 @@ useEffect(() => {
       const updatedDms = prev.map((dm) =>
         dm.id === selectedDm.id
           ? {
-              ...dm,
-              messages: [...dm.messages, newMessage],
-              lastMessage: messageText,
-              time: currentTime,
-            }
+            ...dm,
+            messages: [...dm.messages, newMessage],
+            lastMessage: messageText,
+            time: currentTime,
+          }
           : dm
       );
-      
+
       // ✅ Move updated conversation to top of list smoothly
       const targetDm = updatedDms.find(dm => dm.id === selectedDm.id);
       const otherDms = updatedDms.filter(dm => dm.id !== selectedDm.id);
@@ -1039,11 +1039,11 @@ useEffect(() => {
     setSelectedDm((prev) =>
       prev
         ? {
-            ...prev,
-            messages: [...prev.messages, newMessage],
-            lastMessage: messageText,
-            time: currentTime,
-          }
+          ...prev,
+          messages: [...prev.messages, newMessage],
+          lastMessage: messageText,
+          time: currentTime,
+        }
         : prev
     );
 
@@ -1078,11 +1078,11 @@ useEffect(() => {
           setSelectedDm((prev) =>
             prev
               ? {
-                  ...prev,
-                  messages: prev.messages.map((msg) =>
-                    msg.id === newMessage.id ? { ...msg, id: realMessageId } : msg
-                  ),
-                }
+                ...prev,
+                messages: prev.messages.map((msg) =>
+                  msg.id === newMessage.id ? { ...msg, id: realMessageId } : msg
+                ),
+              }
               : prev
           );
         }
@@ -1093,14 +1093,14 @@ useEffect(() => {
           const revertedDms = prev.map((dm) =>
             dm.id === selectedDm.id
               ? {
-                  ...dm,
-                  messages: dm.messages.filter((msg) => msg.id !== newMessage.id),
-                  lastMessage: dm.messages.length > 1 ? dm.messages[dm.messages.length - 2].text : "",
-                  time: dm.messages.length > 1 ? dm.messages[dm.messages.length - 2].time : dm.time,
-                }
+                ...dm,
+                messages: dm.messages.filter((msg) => msg.id !== newMessage.id),
+                lastMessage: dm.messages.length > 1 ? dm.messages[dm.messages.length - 2].text : "",
+                time: dm.messages.length > 1 ? dm.messages[dm.messages.length - 2].time : dm.time,
+              }
               : dm
           );
-          
+
           // ✅ Re-sort by time without the failed message
           return revertedDms.sort((a, b) => new Date(b.time) - new Date(a.time));
         });
@@ -1108,9 +1108,9 @@ useEffect(() => {
         setSelectedDm((prev) =>
           prev
             ? {
-                ...prev,
-                messages: prev.messages.filter((msg) => msg.id !== newMessage.id),
-              }
+              ...prev,
+              messages: prev.messages.filter((msg) => msg.id !== newMessage.id),
+            }
             : prev
         );
 
@@ -1120,20 +1120,20 @@ useEffect(() => {
       }
     } catch (err) {
       console.error("❌ Error sending DM:", err);
-      
+
       // ❌ Failed to send message - smoothly revert UI changes
       setDms((prev) => {
         const revertedDms = prev.map((dm) =>
           dm.id === selectedDm.id
             ? {
-                ...dm,
-                messages: dm.messages.filter((msg) => msg.id !== newMessage.id),
-                lastMessage: dm.messages.length > 1 ? dm.messages[dm.messages.length - 2].text : "",
-                time: dm.messages.length > 1 ? dm.messages[dm.messages.length - 2].time : dm.time,
-              }
+              ...dm,
+              messages: dm.messages.filter((msg) => msg.id !== newMessage.id),
+              lastMessage: dm.messages.length > 1 ? dm.messages[dm.messages.length - 2].text : "",
+              time: dm.messages.length > 1 ? dm.messages[dm.messages.length - 2].time : dm.time,
+            }
             : dm
         );
-        
+
         // ✅ Re-sort by time without the failed message
         return revertedDms.sort((a, b) => new Date(b.time) - new Date(a.time));
       });
@@ -1141,9 +1141,9 @@ useEffect(() => {
       setSelectedDm((prev) =>
         prev
           ? {
-              ...prev,
-              messages: prev.messages.filter((msg) => msg.id !== newMessage.id),
-            }
+            ...prev,
+            messages: prev.messages.filter((msg) => msg.id !== newMessage.id),
+          }
           : prev
       );
 
@@ -1175,9 +1175,9 @@ useEffect(() => {
     setSelectedDm((prev) =>
       prev
         ? {
-            ...prev,
-            messages: [...prev.messages, newMessage],
-          }
+          ...prev,
+          messages: [...prev.messages, newMessage],
+        }
         : prev
     );
 
@@ -1228,378 +1228,400 @@ useEffect(() => {
 
   //--------------------FB Post--------------------
 
-const handleMakePost = async () => {
-  if (saving) return;
-  setSaving(true);
+  const handleMakePost = async () => {
+    if (saving) return;
+    setSaving(true);
 
-  if (!postContent.trim()) {
-    showToast("Please enter some text for your post", "error");
-    setSaving(false);
-    return;
-  }
+    if (!postContent.trim()) {
+      showToast("Please enter some text for your post", "error");
+      setSaving(false);
+      return;
+    }
 
-  const pageId = localStorage.getItem("fbPageId");
-  const pageAccessToken = localStorage.getItem("fbAccessToken");
+    const pageId = localStorage.getItem("fbPageId");
+    const pageAccessToken = localStorage.getItem("fbAccessToken");
 
-  console.log("📌 Page ID:", pageId);
-  console.log("🔑 Access Token:", pageAccessToken ? pageAccessToken.slice(0, 10) + "..." : null);
+    console.log("📌 Page ID:", pageId);
+    console.log("🔑 Access Token:", pageAccessToken ? pageAccessToken.slice(0, 10) + "..." : null);
 
-  if (!pageAccessToken || !pageId) {
-    showToast("Missing Facebook credentials. Please log in again.", "error");
-    setSaving(false);
-    return;
-  }
+    if (!pageAccessToken || !pageId) {
+      showToast("Missing Facebook credentials. Please log in again.", "error");
+      setSaving(false);
+      return;
+    }
 
-  try {
-    const formData = new FormData();
-    formData.append("message", postContent);
-    formData.append("page_id", pageId);
-    formData.append("access_token", pageAccessToken);
+    try {
+      const formData = new FormData();
+      formData.append("message", postContent);
+      formData.append("page_id", pageId);
+      formData.append("access_token", pageAccessToken);
 
-    // --- Start of change ---
-    // Always append photo_urls, providing an empty JSON list if no URLs are present.
-    // This resolves the missing form field issue with FastAPI.
-    formData.append("photo_urls", "[]");
-    // --- End of change ---
+      // --- Start of change ---
+      // Always append photo_urls, providing an empty JSON list if no URLs are present.
+      // This resolves the missing form field issue with FastAPI.
+      formData.append("photo_urls", "[]");
+      // --- End of change ---
 
-    // Handle single or multiple photos
-    if (selectedPhoto) {
-      if (Array.isArray(selectedPhoto)) {
-        selectedPhoto.forEach((file) => formData.append("image_files", file));
-      } else {
-        formData.append("image_files", selectedPhoto);
+      // Handle single or multiple photos
+      if (selectedPhoto) {
+        if (Array.isArray(selectedPhoto)) {
+          selectedPhoto.forEach((file) => formData.append("image_files", file));
+        } else {
+          formData.append("image_files", selectedPhoto);
+        }
       }
+
+      // Debugging: show what we’re sending
+      console.log("🚀 Sending POST request to backend:");
+      for (let pair of formData.entries()) {
+        console.log(`${pair[0]}:`, pair[1]);
+      }
+
+      // ✅ Make POST request
+      const res = await axios.post(
+        "/api/facebook/posts",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      console.log("✅ Post response:", res.data);
+
+      if (res.data.success || res.status === 200) {
+        showToast("Post created successfully!", "success");
+
+        // ✅ Clear form
+        setPostContent("");
+        setSelectedPhoto(null);
+        setSelectedVideo(null);
+        setShowPostForm(false);
+
+        // ✅ Refresh posts to show the new post
+        await fetchPosts();
+      } else {
+        showToast("Post creation response unclear. Check console.", "error");
+      }
+    } catch (err) {
+      console.error("❌ Create post error:", err);
+      console.error("📥 Backend error response:", err?.response?.data);
+      showToast(`Failed to create post: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+
+  const handleStartEditPost = (post) => {
+    if (!post) return;
+    if (editingPost?.id === post.id) return;
+    setShowPostForm(false);
+    setEditingPost(post);
+    setEditContent(post?.content || "");
+    setSelectedPost(post);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingPost(null);
+    setEditContent("");
+  };
+
+  const handleUpdatePost = async () => {
+    if (!editingPost) return;
+    if (!editContent.trim()) {
+      showToast("Please enter updated post content", "error");
+      return;
     }
 
-    // Debugging: show what we’re sending
-    console.log("🚀 Sending POST request to backend:");
-    for (let pair of formData.entries()) {
-      console.log(`${pair[0]}:`, pair[1]);
+    const accessToken = localStorage.getItem("fbAccessToken");
+    if (!accessToken) {
+      showToast("Missing Facebook credentials. Please login again.", "error");
+      return;
     }
 
-    // ✅ Make POST request
-    const res = await axios.post(
-      "/api/facebook/posts",
-      formData,
-      {
+    try {
+      setPostActionLoading(true);
+      const formData = new FormData();
+      formData.append("new_message", editContent);
+      formData.append("access_token", accessToken);
+
+      await axios.put(`/api/facebook/posts/${editingPost.id}`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },
-      }
-    );
+      });
 
-    console.log("✅ Post response:", res.data);
+      showToast("Post updated successfully!", "success");
 
-    if (res.data.success || res.status === 200) {
-      showToast("Post created successfully!", "success");
-      
-      // ✅ Clear form
-      setPostContent("");
-      setSelectedPhoto(null);
-      setSelectedVideo(null);
-      setShowPostForm(false);
-      
-      // ✅ Refresh posts to show the new post
-      await fetchPosts();
-    } else {
-      showToast("Post creation response unclear. Check console.", "error");
-    }
-  } catch (err) {
-    console.error("❌ Create post error:", err);
-    console.error("📥 Backend error response:", err?.response?.data);
-    showToast(`Failed to create post: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setSaving(false);
-  }
-};
-
-
-const handleStartEditPost = (post) => {
-  if (!post) return;
-  if (editingPost?.id === post.id) return;
-  setShowPostForm(false);
-  setEditingPost(post);
-  setEditContent(post?.content || "");
-  setSelectedPost(post);
-};
-
-const handleCancelEdit = () => {
-  setEditingPost(null);
-  setEditContent("");
-};
-
-const handleUpdatePost = async () => {
-  if (!editingPost) return;
-  if (!editContent.trim()) {
-    showToast("Please enter updated post content", "error");
-    return;
-  }
-
-  const accessToken = localStorage.getItem("fbAccessToken");
-  if (!accessToken) {
-    showToast("Missing Facebook credentials. Please login again.", "error");
-    return;
-  }
-
-  try {
-    setPostActionLoading(true);
-    const formData = new FormData();
-    formData.append("new_message", editContent);
-    formData.append("access_token", accessToken);
-
-    await axios.put(`/api/facebook/posts/${editingPost.id}`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-
-    showToast("Post updated successfully!", "success");
-
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === editingPost.id
-          ? {
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === editingPost.id
+            ? {
               ...post,
               content: editContent,
               caption: editContent.split("\n")[0] || "",
             }
-          : post
-      )
-    );
+            : post
+        )
+      );
 
-    setSelectedPost((prev) =>
-      prev && prev.id === editingPost.id
-        ? {
+      setSelectedPost((prev) =>
+        prev && prev.id === editingPost.id
+          ? {
             ...prev,
             content: editContent,
             caption: editContent.split("\n")[0] || "",
           }
-        : prev
-    );
+          : prev
+      );
 
-    handleCancelEdit();
-    await fetchPosts();
-  } catch (err) {
-    console.error("❌ Failed to update post:", err?.response?.data || err.message);
-    showToast(`Failed to update post: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setPostActionLoading(false);
-  }
-};
-
-const handleDeletePost = async (postId) => {
-  const accessToken = localStorage.getItem("fbAccessToken");
-  if (!accessToken) {
-    showToast("Missing Facebook credentials. Please login again.", "error");
-    return;
-  }
-
-  const confirmDelete = window.confirm("Are you sure you want to delete this post?");
-  if (!confirmDelete) return;
-
-  try {
-    setPostActionLoading(true);
-    await axios.delete(`/api/facebook/posts/${postId}`, {
-      params: {
-        access_token: accessToken,
-      },
-    });
-
-    showToast("Post deleted successfully!", "success");
-    setPosts((prev) => prev.filter((post) => post.id !== postId));
-    if (selectedPost?.id === postId) {
-      setSelectedPost(null);
-    }
-    if (editingPost?.id === postId) {
       handleCancelEdit();
+      await fetchPosts();
+    } catch (err) {
+      console.error("❌ Failed to update post:", err?.response?.data || err.message);
+      showToast(`Failed to update post: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setPostActionLoading(false);
     }
-    await fetchPosts();
-  } catch (err) {
-    console.error("❌ Failed to delete post:", err?.response?.data || err.message);
-    // ✅ Only show toast if it's a real error (not Facebook's quirky response)
-    if (err?.response?.status !== 200) {
-      showToast(`Failed to delete post: ${err?.response?.data?.detail || err.message}`, "error");
-    }
-  } finally {
-    setPostActionLoading(false);
-  }
-};
-
-// ---------------- Fetch Comments for Post ----------------
-const fetchPostComments = async (postId) => {
-  const accessToken = localStorage.getItem("fbAccessToken");
-  if (!accessToken) {
-    showToast("Missing Facebook credentials. Please login again.", "error");
-    return;
-  }
-
-  try {
-    setLoadingComments(true);
-    const response = await axios.get(`/api/facebook/post/comments/`, {
-      params: {
-        post_id: postId,
-        access_token: accessToken,
-      },
-    });
-
-    if (response.data.success) {
-      setCommentsData((prev) => ({
-        ...prev,
-        [postId]: response.data.data || [],
-      }));
-    }
-  } catch (err) {
-    console.error("❌ Failed to fetch comments:", err?.response?.data || err.message);
-    showToast(`Failed to fetch comments: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setLoadingComments(false);
-  }
-};
-
-// ---------------- Reply to Comment ----------------
-const handleReplyToComment = async (commentId, postId) => {
-  if (!commentReplyText.trim()) {
-    showToast("Please enter a reply message", "error");
-    return;
-  }
-
-  const accessToken = localStorage.getItem("fbAccessToken");
-  if (!accessToken) {
-    showToast("Missing Facebook credentials. Please login again.", "error");
-    return;
-  }
-
-  try {
-    setLoadingComments(true);
-    const response = await axios.post(`/api/facebook/post/comment/reply`, null, {
-      params: {
-        comment_id: commentId,
-        message: commentReplyText,
-        access_token: accessToken,
-      },
-    });
-
-    if (response.data.success) {
-      showToast("Reply posted successfully!", "success");
-      setCommentReplyText("");
-      setReplyingToComment(null);
-      // Refresh comments
-      await fetchPostComments(postId);
-    }
-  } catch (err) {
-    console.error("❌ Failed to reply to comment:", err?.response?.data || err.message);
-    showToast(`Failed to reply: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setLoadingComments(false);
-  }
-};
-
-// ---------------- Fetch Instagram Comments ----------------
-const fetchInstagramComments = async (mediaId) => {
-  const accessToken = localStorage.getItem("fbAccessToken");
-  if (!accessToken) {
-    showToast("Missing Instagram credentials. Please login again.", "error");
-    return;
-  }
-
-  try {
-    setLoadingComments(true);
-    const response = await axios.get(`/api/instagram/post/comments/`, {
-      params: {
-        media_id: mediaId,
-        access_token: accessToken,
-      },
-    });
-
-    console.log("📊 Instagram comments response:", response.data);
-    console.log("📋 Comments data structure:", JSON.stringify(response.data.data, null, 2));
-
-    if (response.data.success) {
-      const commentsWithReplies = response.data.data || [];
-      
-      // Debug: Log each comment and its replies
-      commentsWithReplies.forEach((comment, idx) => {
-        console.log(`Comment ${idx}:`, comment.text);
-        console.log(`  - Has replies?`, comment.replies?.data?.length || 0);
-        if (comment.replies?.data) {
-          comment.replies.data.forEach((reply, replyIdx) => {
-            console.log(`    Reply ${replyIdx}:`, reply.text);
-          });
-        }
-      });
-
-      setCommentsData((prev) => ({
-        ...prev,
-        [mediaId]: commentsWithReplies,
-      }));
-    }
-  } catch (err) {
-    console.error("❌ Failed to fetch Instagram comments:", err?.response?.data || err.message);
-    showToast(`Failed to fetch comments: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setLoadingComments(false);
-  }
-};
-
-// ---------------- Reply to Instagram Comment ----------------
-const handleReplyToInstagramComment = async (commentId, mediaId) => {
-  if (!commentReplyText.trim()) {
-    showToast("Please enter a reply message", "error");
-    return;
-  }
-
-  const accessToken = localStorage.getItem("fbAccessToken");
-  if (!accessToken) {
-    showToast("Missing Instagram credentials. Please login again.", "error");
-    return;
-  }
-
-  // ✅ Optimistic UI update - add reply immediately
-  const tempReplyId = `temp_ig_reply_${Date.now()}`;
-  const newReply = {
-    id: tempReplyId,
-    text: commentReplyText,
-    username: igUsername || localStorage.getItem("igUsername") || "troudzai", // ✅ Use your Instagram username
-    timestamp: new Date().toISOString(),
   };
 
-  // ✅ Find the comment and add the reply optimistically
-  setCommentsData((prev) => {
-    const mediaComments = prev[mediaId] || [];
-    const updatedComments = mediaComments.map((comment) => {
-      if (comment.id === commentId) {
-        return {
-          ...comment,
-          replies: {
-            data: [...(comment.replies?.data || []), newReply],
-          },
-        };
+  const handleDeletePost = async (postId) => {
+    const accessToken = localStorage.getItem("fbAccessToken");
+    if (!accessToken) {
+      showToast("Missing Facebook credentials. Please login again.", "error");
+      return;
+    }
+
+    const confirmDelete = window.confirm("Are you sure you want to delete this post?");
+    if (!confirmDelete) return;
+
+    try {
+      setPostActionLoading(true);
+      await axios.delete(`/api/facebook/posts/${postId}`, {
+        params: {
+          access_token: accessToken,
+        },
+      });
+
+      showToast("Post deleted successfully!", "success");
+      setPosts((prev) => prev.filter((post) => post.id !== postId));
+      if (selectedPost?.id === postId) {
+        setSelectedPost(null);
       }
-      return comment;
+      if (editingPost?.id === postId) {
+        handleCancelEdit();
+      }
+      await fetchPosts();
+    } catch (err) {
+      console.error("❌ Failed to delete post:", err?.response?.data || err.message);
+      // ✅ Only show toast if it's a real error (not Facebook's quirky response)
+      if (err?.response?.status !== 200) {
+        showToast(`Failed to delete post: ${err?.response?.data?.detail || err.message}`, "error");
+      }
+    } finally {
+      setPostActionLoading(false);
+    }
+  };
+
+  // ---------------- Fetch Comments for Post ----------------
+  const fetchPostComments = async (postId) => {
+    const accessToken = localStorage.getItem("fbAccessToken");
+    if (!accessToken) {
+      showToast("Missing Facebook credentials. Please login again.", "error");
+      return;
+    }
+
+    try {
+      setLoadingComments(true);
+      const response = await axios.get(`/api/facebook/post/comments/`, {
+        params: {
+          post_id: postId,
+          access_token: accessToken,
+        },
+      });
+
+      if (response.data.success) {
+        setCommentsData((prev) => ({
+          ...prev,
+          [postId]: response.data.data || [],
+        }));
+      }
+    } catch (err) {
+      console.error("❌ Failed to fetch comments:", err?.response?.data || err.message);
+      showToast(`Failed to fetch comments: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  // ---------------- Reply to Comment ----------------
+  const handleReplyToComment = async (commentId, postId) => {
+    if (!commentReplyText.trim()) {
+      showToast("Please enter a reply message", "error");
+      return;
+    }
+
+    const accessToken = localStorage.getItem("fbAccessToken");
+    if (!accessToken) {
+      showToast("Missing Facebook credentials. Please login again.", "error");
+      return;
+    }
+
+    try {
+      setLoadingComments(true);
+      const response = await axios.post(`/api/facebook/post/comment/reply`, null, {
+        params: {
+          comment_id: commentId,
+          message: commentReplyText,
+          access_token: accessToken,
+        },
+      });
+
+      if (response.data.success) {
+        showToast("Reply posted successfully!", "success");
+        setCommentReplyText("");
+        setReplyingToComment(null);
+        // Refresh comments
+        await fetchPostComments(postId);
+      }
+    } catch (err) {
+      console.error("❌ Failed to reply to comment:", err?.response?.data || err.message);
+      showToast(`Failed to reply: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  // ---------------- Fetch Instagram Comments ----------------
+  const fetchInstagramComments = async (mediaId) => {
+    const accessToken = localStorage.getItem("fbAccessToken");
+    if (!accessToken) {
+      showToast("Missing Instagram credentials. Please login again.", "error");
+      return;
+    }
+
+    try {
+      setLoadingComments(true);
+      const response = await axios.get(`/api/instagram/post/comments/`, {
+        params: {
+          media_id: mediaId,
+          access_token: accessToken,
+        },
+      });
+
+      console.log("📊 Instagram comments response:", response.data);
+      console.log("📋 Comments data structure:", JSON.stringify(response.data.data, null, 2));
+
+      if (response.data.success) {
+        const commentsWithReplies = response.data.data || [];
+
+        // Debug: Log each comment and its replies
+        commentsWithReplies.forEach((comment, idx) => {
+          console.log(`Comment ${idx}:`, comment.text);
+          console.log(`  - Has replies?`, comment.replies?.data?.length || 0);
+          if (comment.replies?.data) {
+            comment.replies.data.forEach((reply, replyIdx) => {
+              console.log(`    Reply ${replyIdx}:`, reply.text);
+            });
+          }
+        });
+
+        setCommentsData((prev) => ({
+          ...prev,
+          [mediaId]: commentsWithReplies,
+        }));
+      }
+    } catch (err) {
+      console.error("❌ Failed to fetch Instagram comments:", err?.response?.data || err.message);
+      showToast(`Failed to fetch comments: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  // ---------------- Reply to Instagram Comment ----------------
+  const handleReplyToInstagramComment = async (commentId, mediaId) => {
+    if (!commentReplyText.trim()) {
+      showToast("Please enter a reply message", "error");
+      return;
+    }
+
+    const accessToken = localStorage.getItem("fbAccessToken");
+    if (!accessToken) {
+      showToast("Missing Instagram credentials. Please login again.", "error");
+      return;
+    }
+
+    // ✅ Optimistic UI update - add reply immediately
+    const tempReplyId = `temp_ig_reply_${Date.now()}`;
+    const newReply = {
+      id: tempReplyId,
+      text: commentReplyText,
+      username: igUsername || localStorage.getItem("igUsername") || "troudzai", // ✅ Use your Instagram username
+      timestamp: new Date().toISOString(),
+    };
+
+    // ✅ Find the comment and add the reply optimistically
+    setCommentsData((prev) => {
+      const mediaComments = prev[mediaId] || [];
+      const updatedComments = mediaComments.map((comment) => {
+        if (comment.id === commentId) {
+          return {
+            ...comment,
+            replies: {
+              data: [...(comment.replies?.data || []), newReply],
+            },
+          };
+        }
+        return comment;
+      });
+      return { ...prev, [mediaId]: updatedComments };
     });
-    return { ...prev, [mediaId]: updatedComments };
-  });
 
-  const replyTextToSend = commentReplyText;
-  setCommentReplyText("");
-  setReplyingToComment(null);
+    const replyTextToSend = commentReplyText;
+    setCommentReplyText("");
+    setReplyingToComment(null);
 
-  try {
-    setLoadingComments(true);
-    const response = await axios.post(`/api/instagram/post/comment/reply`, null, {
-      params: {
-        comment_id: commentId,
-        message: replyTextToSend,
-        access_token: accessToken,
-      },
-    });
+    try {
+      setLoadingComments(true);
+      const response = await axios.post(`/api/instagram/post/comment/reply`, null, {
+        params: {
+          comment_id: commentId,
+          message: replyTextToSend,
+          access_token: accessToken,
+        },
+      });
 
-    if (response.data.success) {
-      showToast("Reply posted successfully!", "success");
-      // ✅ Refresh comments to get the real reply from backend
-      await fetchInstagramComments(mediaId);
-    } else {
-      // ✅ Revert optimistic update if failed
+      if (response.data.success) {
+        showToast("Reply posted successfully!", "success");
+        // ✅ Refresh comments to get the real reply from backend
+        await fetchInstagramComments(mediaId);
+      } else {
+        // ✅ Revert optimistic update if failed
+        setCommentsData((prev) => {
+          const mediaComments = prev[mediaId] || [];
+          const updatedComments = mediaComments.map((comment) => {
+            if (comment.id === commentId) {
+              return {
+                ...comment,
+                replies: {
+                  data: (comment.replies?.data || []).filter((r) => r.id !== tempReplyId),
+                },
+              };
+            }
+            return comment;
+          });
+          return { ...prev, [mediaId]: updatedComments };
+        });
+        setCommentReplyText(replyTextToSend);
+        showToast("Failed to post reply", "error");
+      }
+    } catch (err) {
+      console.error("❌ Failed to reply to Instagram comment:", err?.response?.data || err.message);
+
+      // ✅ Revert optimistic update on error
       setCommentsData((prev) => {
         const mediaComments = prev[mediaId] || [];
         const updatedComments = mediaComments.map((comment) => {
@@ -1615,292 +1637,270 @@ const handleReplyToInstagramComment = async (commentId, mediaId) => {
         });
         return { ...prev, [mediaId]: updatedComments };
       });
+
       setCommentReplyText(replyTextToSend);
-      showToast("Failed to post reply", "error");
+      showToast(`Failed to reply: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setLoadingComments(false);
     }
-  } catch (err) {
-    console.error("❌ Failed to reply to Instagram comment:", err?.response?.data || err.message);
-    
-    // ✅ Revert optimistic update on error
-    setCommentsData((prev) => {
-      const mediaComments = prev[mediaId] || [];
-      const updatedComments = mediaComments.map((comment) => {
-        if (comment.id === commentId) {
-          return {
-            ...comment,
-            replies: {
-              data: (comment.replies?.data || []).filter((r) => r.id !== tempReplyId),
-            },
-          };
-        }
-        return comment;
-      });
-      return { ...prev, [mediaId]: updatedComments };
-    });
-    
-    setCommentReplyText(replyTextToSend);
-    showToast(`Failed to reply: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setLoadingComments(false);
-  }
-};
+  };
 
-// ---------------- Delete Instagram Comment ----------------
-const handleDeleteInstagramComment = async (commentId, mediaId) => {
-  const accessToken = localStorage.getItem("fbAccessToken");
-  if (!accessToken) {
-    showToast("Missing Instagram credentials. Please login again.", "error");
-    return;
-  }
-
-  const confirmDelete = window.confirm("Are you sure you want to delete this comment?");
-  if (!confirmDelete) return;
-
-  try {
-    setLoadingComments(true);
-    const response = await axios.delete(`/api/instagram/comment/delete`, {
-      params: {
-        comment_id: commentId,
-        access_token: accessToken,
-      },
-    });
-
-    if (response.data || response.status === 200) {
-      showToast("Comment deleted successfully!", "success");
-      // Refresh comments to reflect deletion
-      await fetchInstagramComments(mediaId);
-    }
-  } catch (err) {
-    console.error("❌ Failed to delete Instagram comment:", err?.response?.data || err.message);
-    showToast(`Failed to delete comment: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setLoadingComments(false);
-  }
-};
-
-// ---------------- Hide/Unhide Instagram Comment ----------------
-const handleHideInstagramComment = async (commentId, mediaId, currentlyHidden = false) => {
-  const accessToken = localStorage.getItem("fbAccessToken");
-  if (!accessToken) {
-    showToast("Missing Instagram credentials. Please login again.", "error");
-    return;
-  }
-
-  try {
-    setLoadingComments(true);
-    const response = await axios.post(`/api/instagram/comment/hide`, null, {
-      params: {
-        comment_id: commentId,
-        hide: !currentlyHidden, // Toggle hide state
-        access_token: accessToken,
-      },
-    });
-
-    if (response.data || response.status === 200) {
-      showToast(`Comment ${!currentlyHidden ? 'hidden' : 'unhidden'} successfully!`, "success");
-      // Refresh comments to reflect hide/unhide state
-      await fetchInstagramComments(mediaId);
-    }
-  } catch (err) {
-    console.error("❌ Failed to hide/unhide Instagram comment:", err?.response?.data || err.message);
-    showToast(`Failed to ${!currentlyHidden ? 'hide' : 'unhide'} comment: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setLoadingComments(false);
-  }
-};
-
-// ---------------- Toggle Comments Display ----------------
-const handleToggleComments = async (postId, platform = 'facebook') => {
-  console.log("🔔 toggle comments called for:", { postId, platform });
-  if (showCommentsForPost === postId) {
-    setShowCommentsForPost(null);
-  } else {
-    setShowCommentsForPost(postId);
-    if (!commentsData[postId]) {
-      if (platform === 'instagram') {
-        await fetchInstagramComments(postId);
-      } else {
-        await fetchPostComments(postId);
-      }
-    }
-  }
-};
-
-// ---------------- Instagram Post Creation ----------------
-const handleMakeInstagramPost = async () => {
-  if (saving) return;
-  setSaving(true);
-
-  if (!igImageUrl.trim()) {
-    showToast("Please enter an image URL for Instagram post", "error");
-    setSaving(false);
-    return;
-  }
-
-  const igUserId = localStorage.getItem("fbInstagramId");
-  const accessToken = localStorage.getItem("fbAccessToken");
-
-  if (!accessToken || !igUserId) {
-    showToast("Missing Instagram credentials. Please log in again.", "error");
-    setSaving(false);
-    return;
-  }
-
-  try {
-    // Parse usernames from comma-separated string
-    const usernameArray = igUsernames
-      .split(",")
-      .map(u => u.trim())
-      .filter(u => u.length > 0);
-
-    // Build query params
-    const params = {
-      access_token: accessToken,
-      ig_user_id: igUserId,
-      image_url: igImageUrl,
-    };
-
-    // Add optional caption
-    if (igCaption) {
-      params.caption = igCaption;
+  // ---------------- Delete Instagram Comment ----------------
+  const handleDeleteInstagramComment = async (commentId, mediaId) => {
+    const accessToken = localStorage.getItem("fbAccessToken");
+    if (!accessToken) {
+      showToast("Missing Instagram credentials. Please login again.", "error");
+      return;
     }
 
-    console.log("🚀 Instagram post params:", params);
-    console.log("🚀 Instagram usernames:", usernameArray);
+    const confirmDelete = window.confirm("Are you sure you want to delete this comment?");
+    if (!confirmDelete) return;
 
-    // Send usernames as JSON body, other params as query params
-    const res = await axios.post(
-      "/api/instagram/create-post",
-      usernameArray.length > 0 ? usernameArray : [],
-      {
-        params: params,
-        headers: {
-          "Content-Type": "application/json",
+    try {
+      setLoadingComments(true);
+      const response = await axios.delete(`/api/instagram/comment/delete`, {
+        params: {
+          comment_id: commentId,
+          access_token: accessToken,
         },
+      });
+
+      if (response.data || response.status === 200) {
+        showToast("Comment deleted successfully!", "success");
+        // Refresh comments to reflect deletion
+        await fetchInstagramComments(mediaId);
       }
-    );
-
-    console.log("✅ Instagram post response:", res.data);
-
-    if (res.data.id || res.status === 200) {
-      showToast("Instagram post created successfully!", "success");
-      
-      // Clear form
-      setIgImageUrl("");
-      setIgCaption("");
-      setIgUsernames("");
-      setShowPostForm(false);
-      setSelectedPlatform(null);
-    } else {
-      showToast("Instagram post creation response unclear. Check console.", "error");
+    } catch (err) {
+      console.error("❌ Failed to delete Instagram comment:", err?.response?.data || err.message);
+      showToast(`Failed to delete comment: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setLoadingComments(false);
     }
-  } catch (err) {
-    console.error("❌ Create Instagram post error:", err);
-    console.error("📥 Backend error response:", err?.response?.data);
-    showToast(`Failed to create Instagram post: ${err?.response?.data?.detail || err.message}`, "error");
-  } finally {
-    setSaving(false);
-  }
-};
+  };
+
+  // ---------------- Hide/Unhide Instagram Comment ----------------
+  const handleHideInstagramComment = async (commentId, mediaId, currentlyHidden = false) => {
+    const accessToken = localStorage.getItem("fbAccessToken");
+    if (!accessToken) {
+      showToast("Missing Instagram credentials. Please login again.", "error");
+      return;
+    }
+
+    try {
+      setLoadingComments(true);
+      const response = await axios.post(`/api/instagram/comment/hide`, null, {
+        params: {
+          comment_id: commentId,
+          hide: !currentlyHidden, // Toggle hide state
+          access_token: accessToken,
+        },
+      });
+
+      if (response.data || response.status === 200) {
+        showToast(`Comment ${!currentlyHidden ? 'hidden' : 'unhidden'} successfully!`, "success");
+        // Refresh comments to reflect hide/unhide state
+        await fetchInstagramComments(mediaId);
+      }
+    } catch (err) {
+      console.error("❌ Failed to hide/unhide Instagram comment:", err?.response?.data || err.message);
+      showToast(`Failed to ${!currentlyHidden ? 'hide' : 'unhide'} comment: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  // ---------------- Toggle Comments Display ----------------
+  const handleToggleComments = async (postId, platform = 'facebook') => {
+    console.log("🔔 toggle comments called for:", { postId, platform });
+    if (showCommentsForPost === postId) {
+      setShowCommentsForPost(null);
+    } else {
+      setShowCommentsForPost(postId);
+      if (!commentsData[postId]) {
+        if (platform === 'instagram') {
+          await fetchInstagramComments(postId);
+        } else {
+          await fetchPostComments(postId);
+        }
+      }
+    }
+  };
+
+  // ---------------- Instagram Post Creation ----------------
+  const handleMakeInstagramPost = async () => {
+    if (saving) return;
+    setSaving(true);
+
+    if (!igImageUrl.trim()) {
+      showToast("Please enter an image URL for Instagram post", "error");
+      setSaving(false);
+      return;
+    }
+
+    const igUserId = localStorage.getItem("fbInstagramId");
+    const accessToken = localStorage.getItem("fbAccessToken");
+
+    if (!accessToken || !igUserId) {
+      showToast("Missing Instagram credentials. Please log in again.", "error");
+      setSaving(false);
+      return;
+    }
+
+    try {
+      // Parse usernames from comma-separated string
+      const usernameArray = igUsernames
+        .split(",")
+        .map(u => u.trim())
+        .filter(u => u.length > 0);
+
+      // Build query params
+      const params = {
+        access_token: accessToken,
+        ig_user_id: igUserId,
+        image_url: igImageUrl,
+      };
+
+      // Add optional caption
+      if (igCaption) {
+        params.caption = igCaption;
+      }
+
+      console.log("🚀 Instagram post params:", params);
+      console.log("🚀 Instagram usernames:", usernameArray);
+
+      // Send usernames as JSON body, other params as query params
+      const res = await axios.post(
+        "/api/instagram/create-post",
+        usernameArray.length > 0 ? usernameArray : [],
+        {
+          params: params,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      console.log("✅ Instagram post response:", res.data);
+
+      if (res.data.id || res.status === 200) {
+        showToast("Instagram post created successfully!", "success");
+
+        // Clear form
+        setIgImageUrl("");
+        setIgCaption("");
+        setIgUsernames("");
+        setShowPostForm(false);
+        setSelectedPlatform(null);
+      } else {
+        showToast("Instagram post creation response unclear. Check console.", "error");
+      }
+    } catch (err) {
+      console.error("❌ Create Instagram post error:", err);
+      console.error("📥 Backend error response:", err?.response?.data);
+      showToast(`Failed to create Instagram post: ${err?.response?.data?.detail || err.message}`, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
 
 
 
 
   // ---------------- Facebook login ----------------
-const handleFBLogin = () => {
-  if (!window.FB || !fbReady) {
-    showToast("Facebook SDK not ready yet, please wait a second.", "error");
-    return;
-  }
+  const handleFBLogin = () => {
+    if (!window.FB || !fbReady) {
+      showToast("Facebook SDK not ready yet, please wait a second.", "error");
+      return;
+    }
 
-  try {
-    window.FB.login(
-      (response) => {
-        console.log("FB login response", response);
-        setFbStatus(response?.status ?? "unknown");
+    try {
+      window.FB.login(
+        (response) => {
+          console.log("FB login response", response);
+          setFbStatus(response?.status ?? "unknown");
 
-        if (response.status === "connected") {
-          const { userID, accessToken } = response.authResponse;
+          if (response.status === "connected") {
+            const { userID, accessToken } = response.authResponse;
 
-          // ✅ Fetch real user info from Graph API
-          window.FB.api(
-            "/me",
-            { fields: "id,name,email,picture", access_token: accessToken },
-            (userInfo) => {
-              if (!userInfo || userInfo.error) {
-                console.error("FB API error:", userInfo?.error);
-                return;
-              }
-
-              // Combine user info
-              const userData = {
-                id: userInfo.id || userID,
-                name: userInfo.name,
-                email: userInfo.email,
-                picture: userInfo.picture?.data?.url,
-                accessToken,
-              };
-
-              setFbUser(userData);
-              localStorage.setItem("fbUser", JSON.stringify(userData));
-
-              // ✅ Send user info + token to backend
-              axios.post("/api/facebook/auth", {
-                access_token: accessToken,
-                user_id: userInfo.id,
-                name: userInfo.name,
-                email: userInfo.email,
-                picture: userInfo.picture?.data?.url,
-              })
-              .then((res) => {
-                console.log("✅ Synced with backend", res.data);
-
-                // ✅ Extract and store backend response (important!)
-                const { page_id, instagram_business_id ,access_token} = res.data;
-                localStorage.setItem("fbPageId", page_id || "");
-                localStorage.setItem("fbInstagramId", instagram_business_id || "");
-                localStorage.setItem("fbAccessToken", access_token || "");
-
-                // Optional: update React state
-                setFbPageId(page_id || null);
-                setFbInstagramId(instagram_business_id || null);
-
-                // ✅ Fetch Instagram username if we have IG business ID
-                if (instagram_business_id && access_token) {
-                  window.FB.api(
-                    `/${instagram_business_id}`,
-                    { fields: 'username', access_token: access_token },
-                    (igData) => {
-                      if (igData && igData.username) {
-                        console.log("✅ Instagram username:", igData.username);
-                        setIgUsername(igData.username);
-                        localStorage.setItem("igUsername", igData.username);
-                      }
-                    }
-                  );
+            // ✅ Fetch real user info from Graph API
+            window.FB.api(
+              "/me",
+              { fields: "id,name,email,picture", access_token: accessToken },
+              (userInfo) => {
+                if (!userInfo || userInfo.error) {
+                  console.error("FB API error:", userInfo?.error);
+                  return;
                 }
 
-                showToast(`Logged in successfully! Page ID: ${page_id}, Instagram ID: ${instagram_business_id ?? "N/A"}`, "success");
-              })
-              .catch((err) => {
-                console.error("❌ Backend sync error:", err);
-                showToast("Backend sync failed. Check console for details.", "error");
-              });
-            }
-          );
+                // Combine user info
+                const userData = {
+                  id: userInfo.id || userID,
+                  name: userInfo.name,
+                  email: userInfo.email,
+                  picture: userInfo.picture?.data?.url,
+                  accessToken,
+                };
+
+                setFbUser(userData);
+                localStorage.setItem("fbUser", JSON.stringify(userData));
+
+                // ✅ Send user info + token to backend
+                axios.post("/api/facebook/auth", {
+                  access_token: accessToken,
+                  user_id: userInfo.id,
+                  name: userInfo.name,
+                  email: userInfo.email,
+                  picture: userInfo.picture?.data?.url,
+                })
+                  .then((res) => {
+                    console.log("✅ Synced with backend", res.data);
+
+                    // ✅ Extract and store backend response (important!)
+                    const { page_id, instagram_business_id, access_token } = res.data;
+                    localStorage.setItem("fbPageId", page_id || "");
+                    localStorage.setItem("fbInstagramId", instagram_business_id || "");
+                    localStorage.setItem("fbAccessToken", access_token || "");
+
+                    // Optional: update React state
+                    setFbPageId(page_id || null);
+                    setFbInstagramId(instagram_business_id || null);
+
+                    // ✅ Fetch Instagram username if we have IG business ID
+                    if (instagram_business_id && access_token) {
+                      window.FB.api(
+                        `/${instagram_business_id}`,
+                        { fields: 'username', access_token: access_token },
+                        (igData) => {
+                          if (igData && igData.username) {
+                            console.log("✅ Instagram username:", igData.username);
+                            setIgUsername(igData.username);
+                            localStorage.setItem("igUsername", igData.username);
+                          }
+                        }
+                      );
+                    }
+
+                    showToast(`Logged in successfully! Page ID: ${page_id}, Instagram ID: ${instagram_business_id ?? "N/A"}`, "success");
+                  })
+                  .catch((err) => {
+                    console.error("❌ Backend sync error:", err);
+                    showToast("Backend sync failed. Check console for details.", "error");
+                  });
+              }
+            );
+          }
+        },
+        {
+          scope: "public_profile,email,pages_read_engagement,pages_show_list,pages_manage_metadata,pages_read_user_content,pages_manage_posts,pages_messaging,instagram_basic,instagram_manage_comments,instagram_manage_messages,instagram_content_publish",
+          return_scopes: true,
+          auth_type: "rerequest"
         }
-      },
-      {
-        scope: "public_profile,email,pages_read_engagement,pages_show_list,pages_manage_metadata,pages_read_user_content,pages_manage_posts,pages_messaging,instagram_basic,instagram_manage_comments,instagram_manage_messages,instagram_content_publish",
-        return_scopes: true,
-        auth_type: "rerequest"
-      }
-    );
-  } catch (err) {
-    console.error("FB.login error", err);
-    showToast("FB login failed. Please refresh and try again.", "error");
-  }
-};
+      );
+    } catch (err) {
+      console.error("FB.login error", err);
+      showToast("FB login failed. Please refresh and try again.", "error");
+    }
+  };
 
 
   const handleLogout = () => {
@@ -1921,7 +1921,7 @@ const handleFBLogin = () => {
     localStorage.removeItem("fbUser");
   };
 
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
   const handleLogoutbutton = async () => {
     try {
@@ -1945,7 +1945,7 @@ const handleFBLogin = () => {
     <div className={`app-root ${darkMode ? "dark" : "light"}`} style={{ height: "100vh", display: "flex" }}>
       {/* Toast Notification */}
       {toast.show && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             top: '20px',
@@ -1966,7 +1966,7 @@ const handleFBLogin = () => {
           <span style={{ fontSize: '14px', fontWeight: '500' }}>{toast.message}</span>
         </div>
       )}
-      
+
       {/* Left Sidebar */}
       <aside className="nav-sidebar">
         <div className="nav-icon logo">
@@ -2002,13 +2002,13 @@ const handleFBLogin = () => {
         </button>
 
         <div style={{ marginTop: "auto", paddingBottom: 12 }}>
-            <button
-        className="theme-toggle"
-        onClick={handleLogoutbutton}
-        title="Logout"
-      >
-        <LogOut style={{ width: 18, height: 18 }} />
-      </button>
+          <button
+            className="theme-toggle"
+            onClick={handleLogoutbutton}
+            title="Logout"
+          >
+            <LogOut style={{ width: 18, height: 18 }} />
+          </button>
           <button className="theme-toggle" onClick={() => toggleTheme()} title="Toggle theme">
             {darkMode ? <Sun style={{ width: 18, height: 18 }} /> : <Moon style={{ width: 18, height: 18 }} />}
           </button>
@@ -2236,17 +2236,17 @@ const handleFBLogin = () => {
                 ) : !selectedMentionPlatform ? (
                   // ✅ Platform selection
                   <div style={{ padding: "20px", textAlign: "center" }}>
-                    <h3 style={{ 
-                      marginBottom: "20px", 
+                    <h3 style={{
+                      marginBottom: "20px",
                       color: darkMode ? "#e6eefc" : "#0b1c3a",
                       fontSize: "18px",
                       fontWeight: "600"
                     }}>
                       Select Platform
                     </h3>
-                    <div style={{ 
-                      display: "flex", 
-                      gap: "20px", 
+                    <div style={{
+                      display: "flex",
+                      gap: "20px",
                       justifyContent: "center",
                       flexWrap: "wrap"
                     }}>
@@ -2261,8 +2261,8 @@ const handleFBLogin = () => {
                           background: darkMode ? "#1e3a5f" : "#ffffff",
                           cursor: "pointer",
                           transition: "all 0.3s ease",
-                          boxShadow: darkMode 
-                            ? "0 4px 6px rgba(0, 0, 0, 0.3)" 
+                          boxShadow: darkMode
+                            ? "0 4px 6px rgba(0, 0, 0, 0.3)"
                             : "0 4px 6px rgba(0, 0, 0, 0.1)",
                         }}
                         onMouseEnter={(e) => {
@@ -2278,12 +2278,12 @@ const handleFBLogin = () => {
                             : "0 4px 6px rgba(0, 0, 0, 0.1)";
                         }}
                       >
-                        <img 
-                          src={facebookIcon} 
-                          alt="Facebook" 
+                        <img
+                          src={facebookIcon}
+                          alt="Facebook"
                           style={{ width: "60px", height: "60px", marginBottom: "10px" }}
                         />
-                        <div style={{ 
+                        <div style={{
                           color: darkMode ? "#e6eefc" : "#0b1c3a",
                           fontSize: "16px",
                           fontWeight: "600"
@@ -2303,8 +2303,8 @@ const handleFBLogin = () => {
                           background: darkMode ? "#1e3a5f" : "#ffffff",
                           cursor: "pointer",
                           transition: "all 0.3s ease",
-                          boxShadow: darkMode 
-                            ? "0 4px 6px rgba(0, 0, 0, 0.3)" 
+                          boxShadow: darkMode
+                            ? "0 4px 6px rgba(0, 0, 0, 0.3)"
                             : "0 4px 6px rgba(0, 0, 0, 0.1)",
                         }}
                         onMouseEnter={(e) => {
@@ -2320,12 +2320,12 @@ const handleFBLogin = () => {
                             : "0 4px 6px rgba(0, 0, 0, 0.1)";
                         }}
                       >
-                        <img 
-                          src={instagramIcon} 
-                          alt="Instagram" 
+                        <img
+                          src={instagramIcon}
+                          alt="Instagram"
                           style={{ width: "60px", height: "60px", marginBottom: "10px" }}
                         />
-                        <div style={{ 
+                        <div style={{
                           color: darkMode ? "#e6eefc" : "#0b1c3a",
                           fontSize: "16px",
                           fontWeight: "600"
@@ -2437,112 +2437,112 @@ const handleFBLogin = () => {
                       ← Back to Platforms
                     </button>
                     {mentions.map((m) => (
-                    <div
-                      key={m.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setSelectedMessage(m)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          setSelectedMessage(m);
-                        }
-                      }}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 12,
-                        padding: 12,
-                        borderRadius: 10,
-                        cursor: "pointer",
-                        marginBottom: 10,
-                        background:
-                          selectedMessage?.id === m.id
-                            ? "#006CFC"
-                            : darkMode
-                              ? "#0b1a2b"
-                              : "#eef7ff",
-                        color:
-                          selectedMessage?.id === m.id
-                            ? "#fff"
-                            : darkMode
-                              ? "#e6eefc"
-                              : "#0b1c3a",
-                        transition: "background 0.2s ease",
-                      }}
-                    >
-                      {/* ✅ Avatar */}
-                      {m.avatar ? (
-                        <img
-                          src={m.avatar}
-                          alt={m.username}
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: "50%",
-                            objectFit: "cover",
-                          }}
-                        />
-                      ) : (
-                        <div
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: "50%",
-                            background: "#c7d9ff",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontWeight: 700,
-                          }}
-                        >
-                          {m.username ? m.username.charAt(0).toUpperCase() : "U"}
-                        </div>
-                      )}
+                      <div
+                        key={m.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedMessage(m)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            setSelectedMessage(m);
+                          }
+                        }}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 12,
+                          padding: 12,
+                          borderRadius: 10,
+                          cursor: "pointer",
+                          marginBottom: 10,
+                          background:
+                            selectedMessage?.id === m.id
+                              ? "#006CFC"
+                              : darkMode
+                                ? "#0b1a2b"
+                                : "#eef7ff",
+                          color:
+                            selectedMessage?.id === m.id
+                              ? "#fff"
+                              : darkMode
+                                ? "#e6eefc"
+                                : "#0b1c3a",
+                          transition: "background 0.2s ease",
+                        }}
+                      >
+                        {/* ✅ Avatar */}
+                        {m.avatar ? (
+                          <img
+                            src={m.avatar}
+                            alt={m.username}
+                            style={{
+                              width: 44,
+                              height: 44,
+                              borderRadius: "50%",
+                              objectFit: "cover",
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: 44,
+                              height: 44,
+                              borderRadius: "50%",
+                              background: "#c7d9ff",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontWeight: 700,
+                            }}
+                          >
+                            {m.username ? m.username.charAt(0).toUpperCase() : "U"}
+                          </div>
+                        )}
 
-                      {/* ✅ Text section */}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                          }}
-                        >
-                          <strong
+                        {/* ✅ Text section */}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div
                             style={{
-                              whiteSpace: "nowrap",
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                            }}
+                          >
+                            <strong
+                              style={{
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                              }}
+                            >
+                              {m.username}
+                            </strong>
+                            <small
+                              style={{
+                                color: darkMode ? "#94a3b8" : "#6b7280",
+                                fontSize: 12,
+                                marginLeft: 8,
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {m.time ? new Date(m.time).toLocaleString() : "Unknown"}
+                            </small>
+                          </div>
+                          <div
+                            style={{
+                              marginTop: 6,
+                              fontSize: 14,
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
                               overflow: "hidden",
-                              textOverflow: "ellipsis",
                             }}
                           >
-                            {m.username}
-                          </strong>
-                          <small
-                            style={{
-                              color: darkMode ? "#94a3b8" : "#6b7280",
-                              fontSize: 12,
-                              marginLeft: 8,
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {m.time ? new Date(m.time).toLocaleString() : "Unknown"}
-                          </small>
-                        </div>
-                        <div
-                          style={{
-                            marginTop: 6,
-                            fontSize: 14,
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {m.message || m.content || m.text || "(no text)"}
+                            {m.message || m.content || m.text || "(no text)"}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
                   </div>
                 )}
               </>
@@ -2634,10 +2634,10 @@ const handleFBLogin = () => {
                           ← Back
                         </button>
                         <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <img 
-                            src={selectedPlatform === 'instagram' ? instagramIcon : facebookIcon} 
-                            alt={selectedPlatform} 
-                            style={{ width: 24, height: 24 }} 
+                          <img
+                            src={selectedPlatform === 'instagram' ? instagramIcon : facebookIcon}
+                            alt={selectedPlatform}
+                            style={{ width: 24, height: 24 }}
                           />
                           {selectedPlatform === 'instagram' ? 'Instagram' : 'Facebook'} Messages
                         </h3>
@@ -2683,229 +2683,229 @@ const handleFBLogin = () => {
                                 <option key={page.id} value={page.id}>{page.name}</option>
                               ))}
                             </select>
-                          {selectedPage?.id && (
-                            <button
-                              onClick={() => {
-                                console.log("🔄 Manual fetch DMs clicked");
-                                fetchDms();
-                              }}
-                              style={{
-                                padding: "12px 20px",
-                                borderRadius: "8px",
-                                border: "none",
-                                background: "#006CFC",
-                                color: "#fff",
-                                cursor: "pointer",
-                                fontWeight: 600,
-                              }}
-                            >
-                              Load DMs
-                            </button>
-                          )}
-                        </div>
+                            {selectedPage?.id && (
+                              <button
+                                onClick={() => {
+                                  console.log("🔄 Manual fetch DMs clicked");
+                                  fetchDms();
+                                }}
+                                style={{
+                                  padding: "12px 20px",
+                                  borderRadius: "8px",
+                                  border: "none",
+                                  background: "#006CFC",
+                                  color: "#fff",
+                                  cursor: "pointer",
+                                  fontWeight: 600,
+                                }}
+                              >
+                                Load DMs
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}
 
-                {/* 🔽 Messages List */}
-                {!selectedPage && selectedPlatform === 'facebook' ? (
-                  <div style={{ textAlign: 'center', paddingTop: 30, color: darkMode ? '#9aa7c7' : '#6b7280' }}>
-                    <Mail style={{ width: 48, height: 48, margin: "0 auto 12px" }} />
-                    <div>Please select a page</div>
-                    <div style={{ fontSize: 13, marginTop: 6 }}>Choose a page from the dropdown above</div>
-                  </div>
-                ) : selectedPlatform === 'instagram' ? (
-                  // Instagram DMs - Dummy Conversation
-                  <div
-                    onClick={() => setSelectedDm({
-                      id: 'ig_dummy_1',
-                      username: 'Surya R',
-                      fullName: 'Surya R',
-                      avatar: null,
-                      userId: 'ig_user_1',
-                      platform: 'instagram',
-                      messages: [{
-                        id: 'ig_msg_1',
-                        text: 'Hii',
-                        sender: 'Surya R',
-                        time: new Date().setHours(11, 43, 0, 0),
-                        isMe: false
-                      }]
-                    })}
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      padding: 12,
-                      borderRadius: 10,
-                      cursor: "pointer",
-                      marginBottom: 10,
-                      background: selectedDm?.id === 'ig_dummy_1' ? "#006CFC" : darkMode ? "#0b1a2b" : "#eef7ff",
-                      color: selectedDm?.id === 'ig_dummy_1' ? "#fff" : darkMode ? "#e6eefc" : "#0b1c3a",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 8,
-                        backgroundColor: darkMode ? "#1e3a5f" : "#e0e7ff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        overflow: "hidden",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <div style={{ color: darkMode ? "#fff" : "#4f46e5", fontWeight: 600, fontSize: 18 }}>
-                        S
+                    {/* 🔽 Messages List */}
+                    {!selectedPage && selectedPlatform === 'facebook' ? (
+                      <div style={{ textAlign: 'center', paddingTop: 30, color: darkMode ? '#9aa7c7' : '#6b7280' }}>
+                        <Mail style={{ width: 48, height: 48, margin: "0 auto 12px" }} />
+                        <div>Please select a page</div>
+                        <div style={{ fontSize: 13, marginTop: 6 }}>Choose a page from the dropdown above</div>
                       </div>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <strong>Surya R</strong>
-                      </div>
+                    ) : selectedPlatform === 'instagram' ? (
+                      // Instagram DMs - Dummy Conversation
                       <div
+                        onClick={() => setSelectedDm({
+                          id: 'ig_dummy_1',
+                          username: 'Surya R',
+                          fullName: 'Surya R',
+                          avatar: null,
+                          userId: 'ig_user_1',
+                          platform: 'instagram',
+                          messages: [{
+                            id: 'ig_msg_1',
+                            text: 'Hii',
+                            sender: 'Surya R',
+                            time: new Date().setHours(11, 43, 0, 0),
+                            isMe: false
+                          }]
+                        })}
                         style={{
-                          marginTop: 6,
-                          fontSize: 14,
-                          display: "-webkit-box",
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: "vertical",
-                          overflow: "hidden",
-                        }}
-                      >
-                        Hii
-                      </div>
-                      <div style={{ marginTop: 4, fontSize: 12, color: darkMode ? "#94a3b8" : "#6b7280" }}>
-                        11:43
-                      </div>
-                    </div>
-                  </div>
-                ) : dms.length === 0 ? (
-                  <div
-                    style={{
-                      textAlign: "center",
-                      paddingTop: 30,
-                      color: darkMode ? "#9aa7c7" : "#6b7280",
-                    }}
-                  >
-                    <Mail style={{ width: 48, height: 48, margin: "0 auto 12px" }} />
-                    <div>No messages yet</div>
-                    <div style={{ fontSize: 13, marginTop: 6 }}>
-                      Select a page and click Refresh
-                    </div>
-                  </div>
-                ) : (
-                  dms.map((dm) => (
-                    <div
-                      key={dm.id}
-                      onClick={() => handleDmClick(dm)}
-                      style={{
-                        display: "flex",
-                        gap: 10,
-                        padding: 12,
-                        borderRadius: 10,
-                        cursor: "pointer",
-                        marginBottom: 10,
-                        background:
-                          selectedDm?.id === dm.id
-                            ? "#006CFC"
-                            : darkMode
-                              ? "#0b1a2b"
-                              : "#eef7ff",
-                        color:
-                          selectedDm?.id === dm.id
-                            ? "#fff"
-                            : darkMode
-                              ? "#e6eefc"
-                              : "#0b1c3a",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 8,
-                          backgroundColor: darkMode ? "#1e3a5f" : "#e0e7ff",
                           display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          overflow: "hidden",
-                          flexShrink: 0,
+                          gap: 10,
+                          padding: 12,
+                          borderRadius: 10,
+                          cursor: "pointer",
+                          marginBottom: 10,
+                          background: selectedDm?.id === 'ig_dummy_1' ? "#006CFC" : darkMode ? "#0b1a2b" : "#eef7ff",
+                          color: selectedDm?.id === 'ig_dummy_1' ? "#fff" : darkMode ? "#e6eefc" : "#0b1c3a",
                         }}
                       >
-                        {dm.avatar ? (
-                          <img
-                            src={dm.avatar}
-                            alt={dm.username}
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                            }}
-                            onError={(e) => {
-                              e.target.style.display = "none";
-                              e.target.parentElement.innerHTML = `<div style="color: ${darkMode ? '#fff' : '#4f46e5'}; font-weight: 600; font-size: 18px;">${dm.username?.charAt(0)?.toUpperCase() || '?'}</div>`;
-                            }}
-                          />
-                        ) : (
-                          <div style={{ color: darkMode ? "#fff" : "#4f46e5", fontWeight: 600, fontSize: 18 }}>
-                            {dm.username?.charAt(0)?.toUpperCase() || "?"}
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ flex: 1 }}>
                         <div
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 8,
+                            backgroundColor: darkMode ? "#1e3a5f" : "#e0e7ff",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            overflow: "hidden",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <div style={{ color: darkMode ? "#fff" : "#4f46e5", fontWeight: 600, fontSize: 18 }}>
+                            S
+                          </div>
+                        </div>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <strong>Surya R</strong>
+                          </div>
+                          <div
+                            style={{
+                              marginTop: 6,
+                              fontSize: 14,
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
+                            }}
+                          >
+                            Hii
+                          </div>
+                          <div style={{ marginTop: 4, fontSize: 12, color: darkMode ? "#94a3b8" : "#6b7280" }}>
+                            11:43
+                          </div>
+                        </div>
+                      </div>
+                    ) : dms.length === 0 ? (
+                      <div
+                        style={{
+                          textAlign: "center",
+                          paddingTop: 30,
+                          color: darkMode ? "#9aa7c7" : "#6b7280",
+                        }}
+                      >
+                        <Mail style={{ width: 48, height: 48, margin: "0 auto 12px" }} />
+                        <div>No messages yet</div>
+                        <div style={{ fontSize: 13, marginTop: 6 }}>
+                          Select a page and click Refresh
+                        </div>
+                      </div>
+                    ) : (
+                      dms.map((dm) => (
+                        <div
+                          key={dm.id}
+                          onClick={() => handleDmClick(dm)}
                           style={{
                             display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
+                            gap: 10,
+                            padding: 12,
+                            borderRadius: 10,
+                            cursor: "pointer",
+                            marginBottom: 10,
+                            background:
+                              selectedDm?.id === dm.id
+                                ? "#006CFC"
+                                : darkMode
+                                  ? "#0b1a2b"
+                                  : "#eef7ff",
+                            color:
+                              selectedDm?.id === dm.id
+                                ? "#fff"
+                                : darkMode
+                                  ? "#e6eefc"
+                                  : "#0b1c3a",
                           }}
                         >
-                          <strong>{dm.username}</strong>
-                          {dm.unread > 0 && (
-                            <span
+                          <div
+                            style={{
+                              width: 44,
+                              height: 44,
+                              borderRadius: 8,
+                              backgroundColor: darkMode ? "#1e3a5f" : "#e0e7ff",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              overflow: "hidden",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {dm.avatar ? (
+                              <img
+                                src={dm.avatar}
+                                alt={dm.username}
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: "cover",
+                                }}
+                                onError={(e) => {
+                                  e.target.style.display = "none";
+                                  e.target.parentElement.innerHTML = `<div style="color: ${darkMode ? '#fff' : '#4f46e5'}; font-weight: 600; font-size: 18px;">${dm.username?.charAt(0)?.toUpperCase() || '?'}</div>`;
+                                }}
+                              />
+                            ) : (
+                              <div style={{ color: darkMode ? "#fff" : "#4f46e5", fontWeight: 600, fontSize: 18 }}>
+                                {dm.username?.charAt(0)?.toUpperCase() || "?"}
+                              </div>
+                            )}
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <div
                               style={{
-                                background: "#ef4444",
-                                color: "white",
-                                borderRadius: "50%",
-                                width: 20,
-                                height: 20,
                                 display: "flex",
+                                justifyContent: "space-between",
                                 alignItems: "center",
-                                justifyContent: "center",
-                                fontSize: 12,
                               }}
                             >
-                              {dm.unread}
-                            </span>
-                          )}
+                              <strong>{dm.username}</strong>
+                              {dm.unread > 0 && (
+                                <span
+                                  style={{
+                                    background: "#ef4444",
+                                    color: "white",
+                                    borderRadius: "50%",
+                                    width: 20,
+                                    height: 20,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontSize: 12,
+                                  }}
+                                >
+                                  {dm.unread}
+                                </span>
+                              )}
+                            </div>
+                            <div
+                              style={{
+                                marginTop: 6,
+                                fontSize: 14,
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
+                                overflow: "hidden",
+                              }}
+                            >
+                              {dm.lastMessage || "(no message)"}
+                            </div>
+                            <div
+                              style={{
+                                marginTop: 4,
+                                fontSize: 12,
+                                color: darkMode ? "#94a3b8" : "#6b7280",
+                              }}
+                            >
+                              {new Date(dm.time).toLocaleString()}
+                            </div>
+                          </div>
                         </div>
-                        <div
-                          style={{
-                            marginTop: 6,
-                            fontSize: 14,
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {dm.lastMessage || "(no message)"}
-                        </div>
-                        <div
-                          style={{
-                            marginTop: 4,
-                            fontSize: 12,
-                            color: darkMode ? "#94a3b8" : "#6b7280",
-                          }}
-                        >
-                          {new Date(dm.time).toLocaleString()}
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
+                      ))
+                    )}
                   </>
                 )}
               </>
@@ -3040,12 +3040,12 @@ const handleFBLogin = () => {
                                 }}
                               >
                                 {/* Post Header */}
-                                <div 
+                                <div
                                   onClick={() => { setSelectedPost(post); handleToggleComments(post.id, 'facebook'); }}
-                                  style={{ 
-                                    display: 'flex', 
-                                    justifyContent: 'space-between', 
-                                    alignItems: 'center', 
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
                                     marginBottom: 8,
                                     cursor: "pointer"
                                   }}
@@ -3272,10 +3272,10 @@ const handleFBLogin = () => {
 
                                             {/* Nested Replies Display */}
                                             {comment.comments && comment.comments.data && comment.comments.data.length > 0 && (
-                                              <div style={{ 
-                                                marginTop: 12, 
-                                                marginLeft: 40, 
-                                                paddingLeft: 16, 
+                                              <div style={{
+                                                marginTop: 12,
+                                                marginLeft: 40,
+                                                paddingLeft: 16,
                                                 borderLeft: '2px solid ' + (darkMode ? '#374151' : '#e5e7eb')
                                               }}>
                                                 {comment.comments.data.map((reply) => (
@@ -3297,9 +3297,9 @@ const handleFBLogin = () => {
                                                       }}>
                                                         {reply.from?.name?.charAt(0).toUpperCase() || 'U'}
                                                       </div>
-                                                      
+
                                                       <div style={{ flex: 1 }}>
-                                                        <div style={{ 
+                                                        <div style={{
                                                           background: darkMode ? '#1f2937' : '#f3f4f6',
                                                           padding: '8px 12px',
                                                           borderRadius: 8
@@ -3311,9 +3311,9 @@ const handleFBLogin = () => {
                                                             {reply.message}
                                                           </p>
                                                         </div>
-                                                        <div style={{ 
-                                                          marginTop: 4, 
-                                                          fontSize: 11, 
+                                                        <div style={{
+                                                          marginTop: 4,
+                                                          fontSize: 11,
                                                           color: darkMode ? '#9ca3af' : '#6b7280',
                                                           display: 'flex',
                                                           gap: 8,
@@ -3410,7 +3410,7 @@ const handleFBLogin = () => {
                           </select>
                         </div>
 
-{/* <div style={{ marginBottom: 16 }}>
+                        {/* <div style={{ marginBottom: 16 }}>
   <label style={{ display: 'block', marginBottom: 8, fontWeight: 600 }}>
     Select Page: *
   </label>
@@ -3733,9 +3733,9 @@ const handleFBLogin = () => {
                                   />
                                 )}
                                 {post.mediaType === 'VIDEO' && (
-                                  <div style={{ 
-                                    padding: 16, 
-                                    background: darkMode ? '#0f172a' : '#f1f5f9', 
+                                  <div style={{
+                                    padding: 16,
+                                    background: darkMode ? '#0f172a' : '#f1f5f9',
                                     borderRadius: 8,
                                     textAlign: 'center',
                                     marginTop: 8
@@ -3813,7 +3813,7 @@ const handleFBLogin = () => {
                                               {comment.timestamp ? new Date(comment.timestamp).toLocaleDateString() : ''}
                                             </div>
                                           </div>
-                                          
+
                                           {/* Action Buttons */}
                                           <div style={{ display: 'flex', gap: 8 }}>
                                             <button
@@ -3834,7 +3834,7 @@ const handleFBLogin = () => {
                                             >
                                               {replyingToComment === comment.id ? 'Cancel' : 'Reply'}
                                             </button>
-                                            
+
                                             <button
                                               onClick={() => handleDeleteInstagramComment(comment.id, post.id)}
                                               style={{
@@ -3854,7 +3854,7 @@ const handleFBLogin = () => {
                                               <Trash2 size={14} />
                                               Delete
                                             </button>
-                                            
+
                                             <button
                                               onClick={() => handleHideInstagramComment(comment.id, post.id, comment.is_hidden)}
                                               style={{
@@ -3974,15 +3974,15 @@ const handleFBLogin = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                     {/* ✅ Show author avatar or default */}
-                    <div 
-                      style={{ 
-                        width: 48, 
-                        height: 48, 
-                        borderRadius: 10, 
-                        background: selectedPost.authorImage ? "transparent" : "#c7d9ff", 
-                        display: "flex", 
-                        alignItems: "center", 
-                        justifyContent: "center", 
+                    <div
+                      style={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 10,
+                        background: selectedPost.authorImage ? "transparent" : "#c7d9ff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
                         fontWeight: 700,
                         overflow: "hidden"
                       }}
@@ -4351,8 +4351,8 @@ const handleFBLogin = () => {
 
                 <div className="chat-messages">
                   {selectedDm.messages.map((msg) => (
-                    <div 
-                      key={msg.id} 
+                    <div
+                      key={msg.id}
                       className={`message ${msg.isMe ? 'outgoing' : 'incoming'}`}
                     >
                       <div className="message-content">

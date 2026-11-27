@@ -36,7 +36,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       await axios.post(
-        "http://localhost:8000/auth/logout",
+        "/api/auth/logout",
         {},
         { withCredentials: true }
       );

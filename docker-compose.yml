@@ -1,36 +1,32 @@
-version: '3.8'
-
 services:
-  # FastAPI Application
+  # FastAPI Backend Application
   social-media-api:
-    image: bhadri2919/trodesk:0.1
+    image: trodesk-backend:latest
+    container_name: trodesk-backend
     build:
       context: .
+      dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "8007:8007"
     env_file:
-      - .env.dev
+      - .env
     volumes:
       - ./logs:/app/logs
-      - ./keyForMe.pem:/app/keyForMe.pem
-    depends_on:
-      mysql:
-        condition: service_healthy
-    networks:
-      - social-media-network
+      - ./uploads:/app/uploads
     restart: unless-stopped
 
-  # MySQL Database
+  # Optional Local MySQL Database (run with: docker compose --profile local-db up -d)
   mysql:
     image: mysql:8.0
+    container_name: trodesk-mysql
+    profiles:
+      - local-db
     env_file:
-      - .env.dev
+      - .env
     ports:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-    networks:
-      - social-media-network
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
@@ -39,7 +35,3 @@ services:
 
 volumes:
   mysql_data:
-
-networks:
-  social-media-network:
-    driver: bridge
